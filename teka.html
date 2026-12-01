@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2a1b3d">
+<title>Teka Siapa Saya?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ceria, permainan papan keluarga, berfikir logik
+   IDEA: papan permainan "teka siapa" mainan: 12 kad watak yang boleh dijatuhkan
+   PICTURE: papan merah dengan 12 kad watak piksel bernombor, kad rahsia "?" di sisi Kiki
+   COLOUR and TYPE: ungu plum, merah papan, kuning arked; Press Start 2P + Pixelify Sans
+   LAYOUT: tajuk kecil, skrin 3D papan, kad petunjuk, grid 12 kad besar untuk diketik */
+:root{color-scheme:dark;--bg:#2a1b3d;--panel:#3d2a56;--ink:#fff4e0;--mute:#d4c3ec;--y:#ffd23f;--k:#1a0f26}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 'Pixelify Sans',system-ui,sans-serif;overflow-x:clip;
+ background-image:radial-gradient(#ffffff12 1.5px,transparent 1.5px);background-size:18px 18px}
+.wrap{max-width:800px;margin:0 auto;padding:16px max(4vw,12px) 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+h1{font:clamp(17px,4.6vw,26px)/1.25 'Press Start 2P',monospace;margin:0;color:var(--y);text-shadow:3px 3px 0 var(--k)}
+.sub{margin:6px 0 0;color:var(--mute);font-size:16px}
+.px{--c:var(--y);font:11px/1.2 'Press Start 2P',monospace;color:var(--k);background:var(--c);border:3px solid var(--k);padding:12px 14px;min-height:44px;cursor:pointer;
+ box-shadow:inset -4px -4px 0 #0003,inset 4px 4px 0 #fff7,0 5px 0 var(--k);transition:transform .06s}
+.px:active{transform:translateY(4px);box-shadow:inset -4px -4px 0 #0003,inset 4px 4px 0 #fff7,0 1px 0 var(--k)}
+.px:focus-visible,.world:focus-visible,.cd:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.px:disabled{cursor:default;opacity:.35}
+.screen{position:relative;aspect-ratio:16/9;width:100%;overflow:hidden;border:4px solid var(--k);box-shadow:0 0 0 5px #5b3f80,0 10px 0 5px var(--k);background:#ffe8cc}
+#stage,#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.err{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:#1a0f26}
+.hud{position:absolute;inset:0 0 auto 0;padding:8px 10px;pointer-events:none;display:flex;justify-content:space-between;gap:8px}
+.chip{background:#1a0f26e0;border:3px solid var(--k);box-shadow:inset 0 0 0 3px #5b3f80;padding:6px 10px;font:clamp(8px,2.4vw,11px)/1.4 'Press Start 2P';white-space:nowrap}
+.chip b{color:var(--y)}
+.ft{position:absolute;font:clamp(11px,3vw,18px) 'Press Start 2P';text-shadow:3px 3px 0 var(--k);transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
+.over{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:#1a0f26d9;padding:12px}
+[hidden]{display:none!important}
+.over h2{font:clamp(16px,5vw,28px)/1.2 'Press Start 2P';margin:0;color:var(--y);text-shadow:3px 3px 0 #000}
+.over p{margin:0;font-size:clamp(15px,3.6vw,19px)}
+.big-stars{font-size:clamp(30px,9vw,52px);color:var(--y);letter-spacing:6px;text-shadow:3px 3px 0 #000;line-height:1}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 10px;flex-wrap:wrap}
+.tag{font:11px/1.4 'Press Start 2P';color:var(--mute)}
+.clue{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start;background:#fff8e7;color:var(--k);border:4px solid var(--k);padding:12px;box-shadow:0 6px 0 var(--k)}
+.clue canvas{width:56px;height:56px;image-rendering:pixelated;background:#1a0f26;border:3px solid var(--k)}
+.clue small{font:9px/1.5 'Press Start 2P';color:#7a5200;display:block}
+.clue p{margin:4px 0 0;font-size:clamp(18px,4.8vw,22px);line-height:1.3;font-weight:700}
+.clue p mark{background:#ffe066;padding:0 4px}
+.mc{margin-top:10px}
+.mc .ans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.mc .px{font-size:clamp(13px,4vw,20px);min-height:56px;padding:8px 2px}
+.mc .px:nth-child(1){--c:#ff8787}.mc .px:nth-child(2){--c:#74c0fc}.mc .px:nth-child(3){--c:#8ce99a}.mc .px:nth-child(4){--c:#ffc078}
+.mc .px.ok{--c:#fff;outline:4px solid #2f9e44;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.cd{position:relative;background:#fff;border:4px solid var(--k);padding:6px 4px 4px;cursor:pointer;color:var(--k);font:inherit;box-shadow:0 4px 0 var(--k);transition:transform .15s,opacity .15s}
+.cd canvas{width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated;display:block;background:var(--bgc)}
+.cd b{display:block;font:clamp(10px,3vw,14px) 'Press Start 2P';margin-top:4px}
+.cd.down{opacity:.28;transform:scale(.92);background:#adb5bd}
+.cd.down::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font:clamp(30px,9vw,52px) 'Press Start 2P';color:#c92a2a}
+.cd.wrong{outline:5px solid #ff6b6b;outline-offset:2px;animation:shk .3s steps(3) 2}
+.cd.win{outline:5px solid #51cf66;outline-offset:2px}
+@keyframes shk{50%{transform:translateX(-4px)}}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.msg{min-height:48px;font-weight:700;font-size:18px;margin-top:10px;display:grid;place-items:center;text-align:center}
+.msg.good{color:#8ce99a}.msg.bad{color:#ffc9c9}
+h3{font:13px/1.4 'Press Start 2P';margin:26px 0 14px;color:var(--y)}
+.worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.world{display:grid;grid-template-columns:68px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:var(--c);border:4px solid var(--k);padding:12px;cursor:pointer;color:var(--k);font:inherit;
+ box-shadow:inset -4px -4px 0 #0002,inset 4px 4px 0 #fff6,0 6px 0 var(--k)}
+.world:active{transform:translateY(4px)}
+.world canvas{width:68px;height:68px;image-rendering:pixelated;background:#ffffff88;border:3px solid var(--k)}
+.world b{font:11px/1.45 'Press Start 2P';display:block}
+.world span{display:block;font-size:16px;line-height:1.25;margin-top:4px}
+.stars{font-size:22px;letter-spacing:2px;line-height:1;margin-top:6px}
+.how{background:var(--panel);border:4px solid var(--k);padding:14px 16px;margin-top:22px;font-size:17px}
+.how p{margin:0 0 6px}.how p:last-child{margin:0}
+@media(max-width:420px){.grid{gap:6px}.cd{padding:4px 2px 2px;border-width:3px}}
+@media(prefers-reduced-motion:reduce){.px,.world,.cd{transition:none}.cd.wrong{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header><a class="px" href="index.html" style="--c:#e5dbff;text-decoration:none;display:inline-flex;align-items:center">← Menu</a>
+  <div><h1>Teka Siapa Saya?</h1><p class="sub">Darjah 2 · Kira petunjuk, jatuhkan kad, teka watak rahsia!</p></div>
+  <button class="px" id="snd" style="--c:#e5dbff">Bunyi: ON</button>
+ </header>
+
+ <div class="screen" id="screen">
+  <div id="stage" aria-label="Papan permainan 3D dengan 12 kad watak"></div>
+  <div class="hud" id="hud" hidden>
+   <div class="chip">PUSINGAN <b id="rnd">1/3</b></div>
+   <div class="chip">TINGGAL <b id="left">12</b> KAD</div>
+  </div>
+  <div id="fts"></div>
+  <div class="over" id="over" hidden></div>
+ </div>
+
+ <section id="map">
+  <h3>Pilih papan</h3>
+  <div class="worlds" id="worlds"></div>
+  <div class="how">
+   <p><b>Cara main:</b> Satu watak di papan ialah watak rahsia. Ia beri petunjuk satu demi satu.</p>
+   <p>Petunjuk nombor: kira dulu soalan matematik. Contoh: "Nombor saya lebih besar daripada 25 + 18" bermaksud lebih besar daripada 43.</p>
+   <p>Ketik kad yang <b>BUKAN</b> watak rahsia untuk jatuhkannya, kemudian tekan <b>Semak</b>. Bila tinggal satu kad, teka siapa dia!</p>
+  </div>
+ </section>
+
+ <section id="game" hidden>
+  <div class="bar">
+   <button class="px" id="back" style="--c:#e5dbff">← Peta</button>
+   <span class="tag" id="wname"></span>
+  </div>
+  <div class="clue"><canvas id="mys" width="16" height="16"></canvas><div><small id="clueN">PETUNJUK 1</small><p id="clueT"></p></div></div>
+  <div class="mc" id="mc" hidden><div class="tag" id="mcq"></div><div class="ans" id="ans"></div></div>
+  <div class="grid" id="grid"></div>
+  <div class="acts" id="acts"></div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+ </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[R(0,a.length-1)];
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const SPR={
+ cat:[".k........k.",".kk......kk.",".kgkkkkkkgk.",".kggggggggk.",".kgwkggwkgk.",".kgggppgggk.",".kwggggggwk.","..kkkkkkkk..","..kbbbbbbk..",".kbbggggbbk.","..kggkkggk..","..kk....kk.."],
+ slime:["............","....kkkk....","..kkggggkk..",".kgwggggggk.",".kwggggggggk","kggkggggkggk","kggkggggkggk","kggggggggggk","kgggkkkkgggk","kdggggggggdk",".kkkkkkkkkk."],
+ bat:["............","............","kk..........kk","kgk...kk...kgk","kggk.kggk.kggk","kgggkggggkgggk","kggggyggyggggk",".kggggkkggggk.","..kgk.ww.kgk..","...k......k..."],
+ golem:["..kkkkkkkk..",".kggggggggk.","kggdggggdggk","kgyyggggyygk","kggggggggggk","kgdkkkkkkdgk",".kggggggggk.","kkgdggggdgkk","kgk.kggk.kgk","kk..kggk..kk","...kgkkgk...","...kk..kk..."]
+};
+const TYPES={cat:'kucing',slime:'slim',bat:'kelawar',golem:'golem'};
+const TYPEPH={cat:'Saya seekor kucing.',slime:'Saya seekor slim.',bat:'Saya seekor kelawar.',golem:'Saya golem batu.'};
+const COLORS=[['merah','#ff6b6b','#c92a2a'],['biru','#4dabf7','#1864ab'],['hijau','#51cf66','#2b8a3e'],['kuning','#ffd43b','#e67700']];
+const EYE={cat:4,slime:5,bat:6,golem:3};
+const WORLDS=[
+ {name:'Papan Tambah',topic:'Petunjuk tambah',op:'+',c:'#ffc9c9',board:'#e03131',lo:10,hi:99},
+ {name:'Papan Tolak',topic:'Petunjuk tolak',op:'−',c:'#a5d8ff',board:'#1c7ed6',lo:10,hi:99},
+ {name:'Papan Darab',topic:'Petunjuk darab',op:'×',c:'#b2f2bb',board:'#2b8a3e',lo:2,hi:100},
+ {name:'Papan Bahagi',topic:'Petunjuk bahagi',op:'÷',c:'#ffd8a8',board:'#e8590c',lo:1,hi:12},
+ {name:'Papan Juara',topic:'Campur semua jenis',op:'?',c:'#d0bfff',board:'#7048e8',lo:10,hi:99}
+];
+const ROUNDS=3;
+
+let best={};try{best=JSON.parse(localStorage.getItem('ts-stars')||'{}')}catch(e){}
+const S={view:'map',state:'idle',wi:0,w:WORLDS[0],round:0,chars:[],secret:0,clues:[],ci:0,down:new Set(),mist:0,phase:'',tries:0};
+
+/* ---------- bunyi ---------- */
+let AC=null,sound=true;
+function tone(f,d,t=0,type='square',v=.05){if(!sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+d+.03)}catch(e){}}
+const sfx={flip:()=>{tone(300,.05,0,'square',.04);tone(160,.08,.04,'triangle',.08)},up:()=>tone(500,.06,0,'square',.04),ok:()=>{tone(660,.08);tone(880,.08,.08);tone(1320,.14,.16)},bad:()=>{tone(260,.15,0,'triangle',.07);tone(200,.2,.12,'triangle',.07)},
+ drum:()=>{for(let i=0;i<10;i++)tone(140,.05,i*.07,'triangle',.08)},reveal:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.15,.7+i*.1)),win:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.14,i*.12)),tap:()=>tone(520,.05,0,'square',.03)};
+
+/* ---------- watak ---------- */
+function drawChar(c,ch,size=16){
+ const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const m=SPR[ch.type],col=COLORS[ch.color];
+ const pal={k:'#2a1a36',w:'#fff',p:'#ff8fa3',y:'#ffd23f',g:col[1],d:col[2],b:ch.type==='cat'?'#495057':col[2]};
+ const ox=Math.floor((size-m[0].length)/2),oy=size-m.length-1;
+ m.forEach((row,r)=>[...row].forEach((k,i)=>{if(k!=='.'){x.fillStyle=pal[k];x.fillRect(ox+i,oy+r,1,1)}}));
+ const ey=oy+EYE[ch.type];
+ if(ch.glasses){x.fillStyle='#1a0f26';x.fillRect(ox+2,ey,3,2);x.fillRect(ox+m[0].length-5,ey,3,2);x.fillRect(ox+5,ey,m[0].length-10,1);x.fillStyle='#a5d8ff';x.fillRect(ox+3,ey,1,1);x.fillRect(ox+m[0].length-4,ey,1,1)}
+ if(ch.hat){const top=oy+(ch.type==='slime'?1:ch.type==='bat'?3:0),cx=ox+Math.floor(m[0].length/2);x.fillStyle='#1a0f26';x.fillRect(cx-4,top-1,8,1);x.fillRect(cx-3,top-4,6,3);x.fillStyle='#e03131';x.fillRect(cx-3,top-2,6,1)}
+}
+function makeChars(w){
+ const nums=new Set();while(nums.size<12){const v=w.op==='×'?R(1,10)*pick([2,3,4,5,10]):R(w.lo,w.hi);if(v>=w.lo&&v<=w.hi)nums.add(v)}
+ const ns=[...nums];const types=Object.keys(SPR);
+ return ns.map((n,i)=>({i,num:n,type:types[i%4],color:R(0,3),hat:Math.random()<.5,glasses:Math.random()<.45})).sort(()=>Math.random()-.5).map((c,i)=>Object.assign(c,{i}));
+}
+function exprFor(op,X){
+ if(op==='?')op=X<=12&&Math.random()<.5?'÷':pick(['+','−']);
+ if(op==='+'){const a=R(Math.max(1,Math.floor(X*.3)),Math.max(1,X-1));return{a,b:X-a,op:'+',ans:X}}
+ if(op==='−'){const b=R(2,25);return{a:X+b,b,op:'−',ans:X}}
+ if(op==='÷'){const b=pick([2,5,10,3,4]);return{a:X*b,b,op:'÷',ans:X}}
+ const fac=[2,3,4,5,10].filter(t=>X%t===0&&X/t<=10);if(fac.length){const b=pick(fac);return{a:X/b,b,op:'×',ans:X}}
+ return{a:X-1,b:1,op:'+',ans:X};
+}
+function exprOK(op,X){if(op==='×')return [2,3,4,5,10].some(t=>X%t===0&&X/t<=10&&X/t>=1);if(op==='÷')return X>=1&&X<=10;return X>=3}
+function makeClues(chars,sec,op){
+ const s=chars[sec];let cand=chars.map(c=>c.i);const clues=[];let mathTurn=Math.random()<.5;
+ const attrs=()=>[
+  {t:TYPEPH[s.type],f:c=>c.type===s.type},{t:`Badan saya berwarna ${COLORS[s.color][0]}.`,f:c=>c.color===s.color},
+  {t:s.hat?'Saya pakai topi.':'Saya tidak pakai topi.',f:c=>c.hat===s.hat},{t:s.glasses?'Saya pakai cermin mata.':'Saya tidak pakai cermin mata.',f:c=>c.glasses===s.glasses}];
+ const used=new Set();
+ for(let step=0;step<6&&cand.length>1;step++){
+  let opts=[];
+  if(mathTurn){const others=cand.map(i=>chars[i].num).filter(n=>n!==s.num);
+   for(let X=1;X<=100;X++){if(!exprOK(op,X))continue;
+    if(X<s.num&&others.some(n=>n<=X))opts.push({kind:'gt',X,f:c=>c.num>X});
+    if(X>s.num&&others.some(n=>n>=X))opts.push({kind:'lt',X,f:c=>c.num<X})}}
+  else opts=attrs().filter((a,k)=>!used.has(k)&&(a.k=k,true));
+  opts=opts.map(o=>({...o,el:cand.filter(i=>!o.f(chars[i])).length})).filter(o=>o.el>0&&(o.el<cand.length-1||cand.length<=3));
+  if(!opts.length){if(mathTurn&&cand.length>1){const e=exprFor(op,s.num);if(exprOK(op,s.num)||op!=='×'){clues.push({math:true,e,kind:'eq',f:c=>c.num===s.num});cand=[sec];break}}mathTurn=!mathTurn;continue}
+  opts.sort((p,q)=>Math.abs(p.el-cand.length/2)-Math.abs(q.el-cand.length/2));
+  const o=pick(opts.slice(0,3));
+  if(mathTurn)clues.push({math:true,e:exprFor(op,o.X),kind:o.kind,f:o.f});else{used.add(o.k);clues.push({math:false,t:o.t,f:o.f})}
+  cand=cand.filter(i=>o.f(chars[i]));mathTurn=!mathTurn;
+ }
+ if(cand.length>1){const e=exprFor(op==='×'&&!exprOK('×',s.num)?'+':op,s.num);clues.push({math:true,e,kind:'eq',f:c=>c.num===s.num})}
+ return clues;
+}
+function clueText(c,showAns){
+ if(!c.math)return c.t;const ex=`${c.e.a} ${c.e.op} ${c.e.b}`,v=showAns?`<mark>${c.e.ans}</mark>`:`(${ex})`;
+ return c.kind==='gt'?`Nombor saya LEBIH BESAR daripada ${showAns?ex+' = '+v:v}.`:c.kind==='lt'?`Nombor saya LEBIH KECIL daripada ${showAns?ex+' = '+v:v}.`:`Nombor saya ialah ${showAns?ex+' = '+v:v}!`;
+}
+function mcOpts(e){const s=new Set([e.ans]);const d=e.op==='×'?[e.b,-e.b,1,-1]:e.op==='÷'?[1,-1,2,-2]:[1,-1,10,-10,2];let g=0;while(s.size<4&&g++<60){const v=e.ans+pick(d);if(v>=0)s.add(v)}let j=1;while(s.size<4)s.add(e.ans+j++*3);return shuffle([...s])}
+
+/* ---------- 3D ---------- */
+const T=window.THREE,stage=$('#stage'),screenEl=$('#screen');
+let ok3d=!!T,renderer,scene,cam,board,cards=[],kiki,mystery,parts=[];
+const BOX=T?new T.BoxGeometry(1,1,1):null;
+if(ok3d){try{renderer=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){ok3d=false}}
+if(!ok3d)stage.innerHTML='<div class="err">Peranti ini tidak menyokong grafik 3D. Papan kad di bawah masih boleh dimainkan.</div>';
+else{
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;
+ stage.appendChild(renderer.domElement);
+ scene=new T.Scene();cam=new T.PerspectiveCamera(40,16/9,.1,60);
+ scene.add(new T.HemisphereLight(0xffffff,0x886655,.8));
+ const sl=new T.DirectionalLight(0xffffff,.75);sl.position.set(3,8,6);sl.castShadow=true;sl.shadow.mapSize.set(1024,1024);Object.assign(sl.shadow.camera,{left:-7,right:7,top:6,bottom:-4});scene.add(sl);
+ const rs=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+ new ResizeObserver(rs).observe(stage);rs();
+}
+function vox(cs,mat){
+ mat=mat||new T.MeshLambertMaterial({color:0xffffff});
+ const m=new T.InstancedMesh(BOX,mat,Math.max(1,cs.length)),o=new T.Object3D(),col=new T.Color();
+ cs.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.sx||p.s,p.sy||p.s,p.sz||p.s);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,col.set(p.c))});
+ m.castShadow=true;m.receiveShadow=true;return m;
+}
+function disposeGroup(g){if(!g)return;if(g.parent)g.parent.remove(g);g.traverse(n=>{if(n.material){const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}if(n.geometry&&n.geometry!==BOX&&n.geometry!==pgeo)n.geometry.dispose()})}
+function cardTex(ch,hidden){
+ const c=document.createElement('canvas');c.width=128;c.height=160;const x=c.getContext('2d');
+ x.fillStyle='#1a0f26';x.fillRect(0,0,128,160);x.fillStyle='#fff';x.fillRect(6,6,116,148);
+ if(hidden){x.fillStyle='#7048e8';x.fillRect(12,12,104,104);x.fillStyle='#ffd23f';x.font='64px "Press Start 2P", monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('?',64,68)}
+ else{const s=document.createElement('canvas');s.width=16;s.height=16;drawChar(s,ch);x.fillStyle='#fff3bf';x.fillRect(12,12,104,104);x.imageSmoothingEnabled=false;x.drawImage(s,12,12,104,104)}
+ x.fillStyle='#1a0f26';x.font='22px "Press Start 2P", monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(hidden?'???':String(ch.num),64,138);
+ const t=new T.CanvasTexture(c);t.magFilter=T.NearestFilter;return t;
+}
+const CW=.95,CH=1.19;
+function buildBoard(w){
+ if(!ok3d)return;
+ disposeGroup(board);cards=[];
+ board=new T.Group();const c=[];
+ c.push({x:0,y:-.15,z:0,s:1,sx:6,sy:.3,sz:4.4,c:w.board},{x:0,y:.02,z:0,s:1,sx:5.7,sy:.06,sz:4.1,c:'#fff3bf'});
+ for(let r=0;r<3;r++)c.push({x:0,y:.12,z:-1.4+r*1.4+.45,s:1,sx:5.6,sy:.16,sz:.12,c:new T.Color(w.board).multiplyScalar(.8).getStyle()});
+ for(let x=-9;x<=9;x++)for(let z=-6;z<=5;z++)c.push({x:x*.9,y:-.45,z:z*.9,s:.9,sy:.3,c:(x+z)&1?'#d9a066':'#c9905a'});
+ board.add(vox(c));
+ S.chars.forEach((ch,i)=>{const col=i%4,row=Math.floor(i/4);const piv=new T.Group();piv.position.set(-2.1+col*1.4,.16,-1.4+row*1.4+.35);
+  const front=new T.Mesh(new T.PlaneGeometry(CW,CH),new T.MeshLambertMaterial({map:cardTex(ch)}));front.position.set(0,CH/2,.012);front.castShadow=true;
+  const back=new T.Mesh(new T.PlaneGeometry(CW,CH),new T.MeshLambertMaterial({color:w.board}));back.rotation.y=Math.PI;back.position.set(0,CH/2,-.012);
+  piv.add(front,back);front.userData.i=i;piv.rotation.x=-.12;board.add(piv);cards.push({piv,front,tx:-.12,shake:0})});
+ board.rotation.x=.0;scene.add(board);
+ disposeGroup(mystery);mystery=new T.Group();
+ const mf=new T.Mesh(new T.PlaneGeometry(1.2,1.5),new T.MeshLambertMaterial({map:cardTex(null,true)}));mf.position.y=.75;mystery.add(mf);mystery.userData.front=mf;
+ mystery.position.set(4,.0,.6);mystery.rotation.y=-.4;scene.add(mystery);
+}
+const CAT=[".k........k.",".kk......kk.",".kokkkkkkok.",".kooooooook.",".kowkoowkok.",".koooppoook.",".kwoooooowk.","..kkkkkkkk..","..kbbbbbbk..",".kbboooobbk.","..kookkook..","..kk....kk.."];
+if(ok3d){const cc=[],v=.07;CAT.forEach((row,r)=>[...row].forEach((ch,i)=>{if(ch==='.')return;const pal={k:'#2a1a36',w:'#fff',o:'#f7963a',p:'#ff8fa3',b:'#7048e8'};for(let d=0;d<3;d++)cc.push({x:(i-5.5)*v,y:(11-r)*v+v/2,z:(d-1)*v,c:pal[ch],s:v})}));
+ kiki=new T.Group();kiki.add(vox(cc));kiki.position.set(-4.1,0,.8);kiki.rotation.y=.5;scene.add(kiki)}
+const pgeo=T?new T.BoxGeometry(.08,.08,.08):null;
+function burst(at,cols,n=20){if(!ok3d)return;for(let i=0;i<(reduce?6:n);i++){const m=new T.Mesh(pgeo,new T.MeshBasicMaterial({color:cols[i%cols.length]}));
+ m.position.copy(at);m.userData={vx:(Math.random()-.5)*.08,vy:Math.random()*.1+.03,vz:(Math.random()-.5)*.08,l:R(30,50)};scene.add(m);parts.push(m)}}
+const fts=[];
+function say(s,at,c){if(!ok3d)return;const el=document.createElement('div');el.className='ft';el.textContent=s;el.style.color=c;$('#fts').appendChild(el);fts.push({el,p:at.clone(),l:80})}
+const V=(x,y,z)=>T?new T.Vector3(x,y,z):null;
+
+/* ---------- gelung ---------- */
+let last=performance.now(),revealT=-1,hopT=0;
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;const t=now*.001;
+ if(ok3d){
+  cards.forEach((c,i)=>{const tx=S.down.has(i)?-Math.PI/2+.08:-.12;c.piv.rotation.x+=(tx-c.piv.rotation.x)*Math.min(1,dt*10);
+   if(c.shake>0){c.shake-=dt;c.piv.rotation.z=Math.sin(t*40)*.08}else c.piv.rotation.z=0});
+  if(mystery){if(revealT>=0){revealT+=dt;const k=Math.min(1,revealT/.8);mystery.rotation.y=-.4+k*Math.PI*2;mystery.position.y=Math.sin(k*Math.PI)*.6}else mystery.position.y=Math.abs(Math.sin(t*2))*.06}
+  if(hopT>0)hopT=Math.max(0,hopT-dt*2);kiki.position.y=Math.abs(Math.sin(hopT*Math.PI*2))*.4;kiki.rotation.y=.5+Math.sin(t)*.15;
+  parts=parts.filter(m=>{const u=m.userData;m.position.x+=u.vx;m.position.y+=u.vy;m.position.z+=u.vz;u.vy-=.004;if(--u.l>0)return true;scene.remove(m);m.material.dispose();return false});
+  const a=S.view==='map'?Math.sin(t*.3)*.4:Math.sin(t*.2)*.08;
+  cam.position.set(Math.sin(a)*8,5.6,Math.cos(a)*6.4+.6);cam.lookAt(0,.3,.1);renderer.render(scene,cam);
+  for(let i=fts.length-1;i>=0;i--){const f=fts[i];f.p.y+=.012;const p=f.p.clone().project(cam);
+   f.el.style.left=((p.x+1)/2*100)+'%';f.el.style.top=((1-p.y)/2*100)+'%';f.el.style.opacity=Math.min(1,f.l/20);if(--f.l<=0){f.el.remove();fts.splice(i,1)}}
+ }
+ requestAnimationFrame(loop);
+}
+
+/* ---------- aliran ---------- */
+const grid=$('#grid'),msgEl=$('#msg'),acts=$('#acts'),over=$('#over'),mc=$('#mc');
+{const m=$('#mys').getContext('2d');m.fillStyle='#7048e8';m.fillRect(1,1,14,14);m.fillStyle='#ffd23f';[[6,3],[7,3],[8,3],[9,3],[5,4],[10,4],[10,5],[9,6],[8,7],[7,8],[7,9],[7,11],[7,12]].forEach(([x,y])=>m.fillRect(x,y,2,1))}
+function hud(){$('#rnd').textContent=(S.round+1)+'/'+ROUNDS;$('#left').textContent=12-S.down.size}
+function renderGrid(){
+ grid.innerHTML=S.chars.map((c,i)=>`<button class="cd${S.down.has(i)?' down':''}" data-i="${i}" style="--bgc:${['#fff5f5','#e7f5ff','#ebfbee','#fff9db'][c.color]}" aria-label="${TYPES[c.type]} ${COLORS[c.color][0]} nombor ${c.num}"><canvas width="16" height="16"></canvas><b>${c.num}</b></button>`).join('');
+ grid.querySelectorAll('canvas').forEach((cv,i)=>drawChar(cv,S.chars[i]));
+}
+function renderMap(){
+ $('#worlds').innerHTML=WORLDS.map((w,i)=>{const n=best[i]||0;
+  return `<button class="world" data-w="${i}" style="--c:${w.c}"><canvas width="16" height="16" data-m="${i}"></canvas><div><b>${w.name}</b><span>${w.topic}</span><div class="stars">${'★'.repeat(n)}${'☆'.repeat(3-n)}</div></div></button>`}).join('');
+ document.querySelectorAll('canvas[data-m]').forEach((c,i)=>drawChar(c,{type:Object.keys(SPR)[i%4],color:i%4,hat:i%2===0,glasses:i%3===0}));
+}
+function setView(v){S.view=v;$('#map').hidden=v!=='map';$('#game').hidden=v!=='game';$('#hud').hidden=v!=='game';over.hidden=true}
+function startWorld(i){S.wi=i;S.w=WORLDS[i];S.round=0;S.mist=0;S.state='run';$('#wname').textContent=S.w.name.toUpperCase();setView('game');newRound();screenEl.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
+function newRound(){
+ S.chars=makeChars(S.w);S.secret=R(0,11);S.clues=makeClues(S.chars,S.secret,S.w.op);S.ci=0;S.down=new Set();revealT=-1;
+ buildBoard(S.w);renderGrid();hud();sfx.drum();showClue();
+}
+function showClue(){
+ const c=S.clues[S.ci];S.tries=0;
+ $('#clueN').textContent=`PETUNJUK ${S.ci+1}/${S.clues.length}`;
+ if(c.math){S.phase='math';$('#clueT').innerHTML=clueText(c,false);mc.hidden=false;$('#mcq').textContent=`Kira dulu: ${c.e.a} ${c.e.op} ${c.e.b} = ?`;
+  $('#ans').innerHTML=mcOpts(c.e).map(v=>`<button class="px" data-v="${v}">${v}</button>`).join('');acts.innerHTML='';msgEl.textContent='Kira soalan dalam petunjuk dahulu.';msgEl.className='msg'}
+ else{S.phase='flip';$('#clueT').textContent=c.t;mc.hidden=true;flipUI()}
+ if(ok3d)say('Petunjuk '+(S.ci+1)+'!',V(4,2.1,.6),'#7048e8');
+}
+function flipUI(){acts.innerHTML=`<button class="px" id="check" style="--c:#8ce99a">Semak ✓</button>`;msgEl.textContent='Ketik kad yang BUKAN watak rahsia untuk jatuhkan. Kemudian tekan Semak.';msgEl.className='msg'}
+function mathAns(b){
+ const c=S.clues[S.ci];if(S.phase!=='math'||b.disabled)return;
+ if(+b.dataset.v===c.e.ans){sfx.ok();b.classList.add('ok');$('#ans').querySelectorAll('button').forEach(x=>x.disabled=true);$('#clueT').innerHTML=clueText(c,true);S.phase='flip';setTimeout(()=>{mc.hidden=true},700);flipUI();hopT=1}
+ else{sfx.bad();S.mist++;b.disabled=true;S.tries++;msgEl.textContent=S.tries>=2?`Jawapannya ${c.e.ans}.`:'Belum betul. Kira semula ya!';msgEl.className='msg bad'}
+}
+function toggle(i){if(S.phase!=='flip')return;if(S.down.has(i)){S.down.delete(i);sfx.up()}else{S.down.add(i);sfx.flip()}grid.children[i].classList.toggle('down',S.down.has(i));grid.querySelectorAll('.wrong').forEach(x=>x.classList.remove('wrong'));hud()}
+function check(){
+ if(S.phase!=='flip')return;
+ const keep=new Set(S.chars.map(c=>c.i).filter(i=>S.clues.slice(0,S.ci+1).every(cl=>cl.f(S.chars[i]))));
+ const wrong=S.chars.map(c=>c.i).filter(i=>keep.has(i)===S.down.has(i));
+ if(!wrong.length){sfx.ok();hopT=1;
+  if(S.ci<S.clues.length-1){msgEl.textContent='Betul! Semua kad yang tak sesuai sudah jatuh.';msgEl.className='msg good';S.ci++;S.phase='wait';acts.innerHTML='';setTimeout(showClue,900)}
+  else{S.phase='guess';msgEl.textContent='Tinggal satu kad! Ketik kad itu: siapa saya?';msgEl.className='msg good';acts.innerHTML='';$('#clueN').textContent='TEKA!';$('#clueT').textContent='Siapa saya? Ketik kad terakhir!'}
+ }else{sfx.bad();S.mist++;wrong.forEach(i=>{grid.children[i].classList.add('wrong');if(cards[i])cards[i].shake=.6});
+  const c=S.clues[S.ci];const why=c.math?(c.kind==='gt'?`Kad yang nombornya ${c.e.ans} atau kurang perlu jatuh.`:c.kind==='lt'?`Kad yang nombornya ${c.e.ans} atau lebih perlu jatuh.`:`Hanya nombor ${c.e.ans} yang tinggal.`):'Baca petunjuk sekali lagi dan lihat setiap kad.';
+  msgEl.textContent=`Ada ${wrong.length} kad yang belum betul (bertanda merah). ${why}`;msgEl.className='msg bad'}
+}
+function guess(i){
+ if(S.phase!=='guess')return;
+ if(S.down.has(i))return;
+ S.phase='done';const ch=S.chars[S.secret];grid.children[S.secret].classList.add('win');sfx.drum();sfx.reveal();
+ if(ok3d){revealT=0;const mf=mystery.userData.front;mf.material.map.dispose();setTimeout(()=>{mf.material.map=cardTex(ch);mf.material.needsUpdate=true},400);
+  setTimeout(()=>{burst(V(4,1.4,.6),['#ffd23f','#fff','#ff8787','#74c0fc','#8ce99a'],30);say('Ya, itulah saya!',V(4,2.4,.6),'#ffd23f')},800)}
+ const desc=`${TYPES[ch.type]} ${COLORS[ch.color][0]}${ch.hat?' bertopi':''}${ch.glasses?' bercermin mata':''}, nombor ${ch.num}`;
+ msgEl.textContent=`Betul! Saya ialah ${desc}!`;msgEl.className='msg good';
+ acts.innerHTML=`<button class="px" id="nextR" style="--c:#8ce99a">${S.round<ROUNDS-1?'Pusingan seterusnya →':'Lihat keputusan →'}</button>`;
+}
+function nextRound(){S.round++;if(S.round>=ROUNDS)return finish();newRound()}
+function finish(){
+ S.state='end';sfx.win();
+ const st=S.mist<=1?3:S.mist<=4?2:1;
+ if(st>(best[S.wi]||0)){best[S.wi]=st;try{localStorage.setItem('ts-stars',JSON.stringify(best))}catch(e){}}
+ const nx=S.wi<WORLDS.length-1?`<button class="px" data-act="next" style="--c:#8ce99a">Papan seterusnya →</button>`:'';
+ over.innerHTML=`<h2>Juara Teka!</h2><div class="big-stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>
+  <p>Kamu teka ${ROUNDS} watak rahsia di ${S.w.name}! Salah: ${S.mist} kali.</p><div class="row"><button class="px" data-act="again">Main lagi</button>${nx}<button class="px" data-act="map" style="--c:#e5dbff">Peta</button></div>`;over.hidden=false;
+ screenEl.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+}
+function toMap(){S.state='idle';renderMap();setView('map');demo()}
+function demo(){S.w=WORLDS[S.wi];S.chars=makeChars(S.w);S.down=new Set();buildBoard(S.w)}
+
+grid.addEventListener('click',e=>{const b=e.target.closest('.cd');if(!b)return;const i=+b.dataset.i;if(S.phase==='guess')guess(i);else toggle(i)});
+$('#ans').addEventListener('click',e=>{const b=e.target.closest('button');if(b)mathAns(b)});
+acts.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='check')check();else if(b.id==='nextR'){sfx.tap();nextRound()}});
+$('#worlds').addEventListener('click',e=>{const b=e.target.closest('.world');if(b){sfx.tap();startWorld(+b.dataset.w)}});
+over.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.act;if(!a)return;sfx.tap();
+ if(a==='again')startWorld(S.wi);else if(a==='next')startWorld(S.wi+1);else toMap()});
+$('#back').addEventListener('click',()=>{sfx.tap();toMap()});
+$('#snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent='Bunyi: '+(sound?'ON':'OFF');sfx.tap()});
+if(ok3d){const ray=new T.Raycaster(),pt=new T.Vector2();
+ renderer.domElement.addEventListener('pointerdown',e=>{if(S.view!=='game')return;const r=renderer.domElement.getBoundingClientRect();
+  pt.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(pt,cam);
+  const h=ray.intersectObjects(cards.map(c=>c.front));if(h.length){const i=h[0].object.userData.i;if(S.phase==='guess')guess(i);else toggle(i)}})}
+
+renderMap();setView('map');demo();requestAnimationFrame(loop);
+if(document.fonts&&document.fonts.load)document.fonts.load('22px "Press Start 2P"').then(()=>{if(S.view==='map')demo()}).catch(()=>{});
+}
+</script>
+</body>
+</html>

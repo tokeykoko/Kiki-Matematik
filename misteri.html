@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2a1b3d">
+<title>Rumah Misteri Kiki</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: misteri comel, seram-seram suka, tidak menakutkan
+   IDEA: bilik teka-teki di rumah agam lama: objek berahsia, pintu berkunci kod
+   PICTURE: bilik voxel suram, Kiki bertanglung, hantu comel terapung, pintu bermangga
+   COLOUR and TYPE: ungu gelap, cahaya tanglung kuning, hijau misteri; Press Start 2P + Pixelify Sans
+   LAYOUT: tajuk kecil, skrin 3D, nota petunjuk, kad teka-teki dengan pad nombor */
+:root{color-scheme:dark;--bg:#2a1b3d;--panel:#3d2a56;--ink:#fff4e0;--mute:#d4c3ec;--y:#ffd23f;--k:#1a0f26;--g:#69db7c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 'Pixelify Sans',system-ui,sans-serif;overflow-x:clip;
+ background-image:radial-gradient(#ffffff12 1.5px,transparent 1.5px);background-size:18px 18px}
+.wrap{max-width:800px;margin:0 auto;padding:16px max(4vw,12px) 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+h1{font:clamp(17px,4.6vw,26px)/1.25 'Press Start 2P',monospace;margin:0;color:var(--y);text-shadow:3px 3px 0 var(--k)}
+.sub{margin:6px 0 0;color:var(--mute);font-size:16px}
+.px{--c:var(--y);font:11px/1.2 'Press Start 2P',monospace;color:var(--k);background:var(--c);border:3px solid var(--k);padding:12px 14px;min-height:44px;cursor:pointer;
+ box-shadow:inset -4px -4px 0 #0003,inset 4px 4px 0 #fff7,0 5px 0 var(--k);transition:transform .06s}
+.px:active{transform:translateY(4px);box-shadow:inset -4px -4px 0 #0003,inset 4px 4px 0 #fff7,0 1px 0 var(--k)}
+.px:focus-visible,.world:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.px:disabled{cursor:default;opacity:.35}
+.screen{position:relative;aspect-ratio:16/10;width:100%;overflow:hidden;border:4px solid var(--k);box-shadow:0 0 0 5px #5b3f80,0 10px 0 5px var(--k);background:#0d0818}
+#stage,#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.err{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:#1a0f26}
+.hud{position:absolute;inset:0 0 auto 0;padding:8px 10px;pointer-events:none;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.chip{background:#1a0f26e0;border:3px solid var(--k);box-shadow:inset 0 0 0 3px #5b3f80;padding:6px 10px;font:clamp(8px,2.4vw,11px)/1.4 'Press Start 2P';white-space:nowrap}
+.chip b{color:var(--y)}
+.fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s}
+.ft{position:absolute;font:clamp(11px,3vw,18px) 'Press Start 2P';text-shadow:3px 3px 0 var(--k);transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
+.over{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:#1a0f26d9;padding:12px}
+[hidden]{display:none!important}
+.over h2{font:clamp(16px,5vw,28px)/1.2 'Press Start 2P';margin:0;color:var(--y);text-shadow:3px 3px 0 #000}
+.over p{margin:0;font-size:clamp(15px,3.6vw,19px)}
+.big-stars{font-size:clamp(30px,9vw,52px);color:var(--y);letter-spacing:6px;text-shadow:3px 3px 0 #000;line-height:1}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 10px;flex-wrap:wrap}
+.tag{font:11px/1.4 'Press Start 2P';color:var(--mute)}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.3fr);gap:10px;margin-bottom:12px}
+.obj{background:#3d2a56;border:3px solid var(--k);color:var(--ink);padding:10px 6px;font:9px/1.5 'Press Start 2P';cursor:pointer;min-height:76px;box-shadow:0 4px 0 var(--k);text-align:center}
+.obj b{display:block;font-size:18px;color:var(--y);margin-top:6px}
+.obj.solved{background:#2b8a3e;cursor:default}.obj.now{outline:3px solid var(--y);outline-offset:2px}
+.obj.door{background:#5c3a21}.obj.door.ready{background:#e67700;color:var(--k);animation:pulse 1s steps(2) infinite}
+.obj:disabled{opacity:.5;cursor:default}
+@keyframes pulse{50%{transform:translateY(-3px)}}
+@media(max-width:520px){.notes{grid-template-columns:repeat(2,minmax(0,1fr))}.obj.door{grid-column:1/-1}}
+.card{background:#f4e4bc;color:var(--k);border:4px solid var(--k);box-shadow:0 6px 0 var(--k);padding:14px 16px}
+.card .ttl{font:10px/1.5 'Press Start 2P';color:#7a5200}
+.card p{margin:8px 0 10px;font-size:19px;line-height:1.35}
+.eq{font:clamp(17px,5.4vw,30px)/1.2 'Press Start 2P';text-align:center;margin:4px 0 12px;white-space:nowrap}
+.disp{font:clamp(22px,7vw,38px) 'Press Start 2P';text-align:center;background:#1a0f26;color:var(--g);border:4px solid var(--k);padding:12px;margin:0 auto 10px;max-width:280px;min-height:64px;letter-spacing:4px}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:320px;margin:0 auto}
+.keys .px{font-size:clamp(16px,5vw,22px);min-height:56px;padding:6px}
+.msg{min-height:48px;font-weight:700;font-size:18px;margin-top:12px;display:grid;place-items:center;text-align:center}
+.msg.good{color:#2b8a3e}.msg.bad{color:#c92a2a}
+.ghost{font-size:16px;background:#e5dbff;border:3px dashed #7048e8;padding:8px 10px;margin-top:10px}
+h3{font:13px/1.4 'Press Start 2P';margin:26px 0 14px;color:var(--y)}
+.worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.world{display:grid;grid-template-columns:68px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:var(--c);border:4px solid var(--k);padding:12px;cursor:pointer;color:var(--k);font:inherit;
+ box-shadow:inset -4px -4px 0 #0002,inset 4px 4px 0 #fff6,0 6px 0 var(--k)}
+.world:active{transform:translateY(4px)}
+.world canvas{width:68px;height:68px;image-rendering:pixelated;background:#1a0f26;border:3px solid var(--k)}
+.world b{font:11px/1.45 'Press Start 2P';display:block}
+.world span{display:block;font-size:16px;line-height:1.25;margin-top:4px}
+.stars{font-size:22px;letter-spacing:2px;line-height:1;margin-top:6px}
+.how{background:var(--panel);border:4px solid var(--k);padding:14px 16px;margin-top:22px;font-size:17px}
+.how p{margin:0 0 6px}.how p:last-child{margin:0}
+@media(prefers-reduced-motion:reduce){.px,.world{transition:none}.obj.door.ready{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header><a class="px" href="index.html" style="--c:#e5dbff;text-decoration:none;display:inline-flex;align-items:center">← Menu</a>
+  <div><h1>Rumah Misteri Kiki</h1><p class="sub">Darjah 2 · Cari petunjuk, pecahkan kod, jumpa harta karun!</p></div>
+  <button class="px" id="snd" style="--c:#e5dbff">Bunyi: ON</button>
+ </header>
+
+ <div class="screen" id="screen">
+  <div id="stage" aria-label="Bilik misteri 3D: Kiki bertanglung mencari petunjuk"></div>
+  <div class="hud" id="hud" hidden>
+   <div class="chip">BILIK <b id="roomN">1/3</b> · <span id="roomT"></span></div>
+   <div class="chip">KUNCI <b id="keys">0</b></div>
+  </div>
+  <div class="fade" id="fade"></div>
+  <div id="fts"></div>
+  <div class="over" id="over" hidden></div>
+ </div>
+
+ <section id="map">
+  <h3>Pilih rumah misteri</h3>
+  <div class="worlds" id="worlds"></div>
+  <div class="how">
+   <p><b>Cara main:</b> Setiap bilik ada 3 objek berahsia dan sebuah pintu berkunci.</p>
+   <p>Ketik objek untuk lihat teka-teki. <b>Taip jawapan</b> pada pad nombor. Setiap jawapan betul jadi nombor petunjuk.</p>
+   <p>Bila 3 petunjuk dijumpai, gabungkan nombor itu untuk dapat <b>kod pintu</b>. Lalu 3 bilik untuk jumpa harta karun!</p>
+   <p>Hantu Comel akan beri bisikan petua kalau kamu tersangkut.</p>
+  </div>
+ </section>
+
+ <section id="game" hidden>
+  <div class="bar">
+   <button class="px" id="back" style="--c:#e5dbff">← Peta</button>
+   <span class="tag" id="wname"></span>
+  </div>
+  <div class="notes" id="notes"></div>
+  <div class="card" id="card">
+   <div class="ttl" id="ttl"></div>
+   <p id="qtext"></p>
+   <div class="eq" id="eq"></div>
+   <div id="padWrap">
+    <div class="disp" id="disp"></div>
+    <div class="keys" id="keysPad"></div>
+   </div>
+   <div class="msg" id="msg" aria-live="polite"></div>
+   <div class="ghost" id="ghost" hidden></div>
+  </div>
+ </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[R(0,a.length-1)];
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const CAT=[".k........k.",".kk......kk.",".kokkkkkkok.",".kooooooook.",".kowkoowkok.",".koooppoook.",".kwoooooowk.","..kkkkkkkk..","..kbbbbbbk..",".kbboooobbk.","..kookkook..","..kk....kk.."];
+const GHOST=["...wwwwww...","..wwwwwwww..",".wwkwwwwkww.",".wwkwwwwkww.","wwwwwppwwwww","wwwwwwwwwwww","wwwwwwwwwwww","wwwwwwwwwwww","ww.www.www.w"];
+const BASE={k:'#2a1a36',w:'#ffffff',o:'#f7963a',p:'#ff8fa3',b:'#7048e8',y:'#ffd23f'};
+const WORLDS=[
+ {name:'Rumah Agam Lama',topic:'Kod = A + B + C',op:'+',c:'#d0bfff',wall:['#3b2b5c','#33264f'],floor:['#6b4a2b','#5c3f24'],glow:0x9775fa},
+ {name:'Istana Berkabus',topic:'Kod = A − B − C',op:'−',c:'#a5d8ff',wall:['#22324f','#1d2a44'],floor:['#495057','#3d434a'],glow:0x4dabf7},
+ {name:'Kapal Lanun Hantu',topic:'Petunjuk darab',op:'×',c:'#b2f2bb',wall:['#3d2a1c','#352417'],floor:['#7a4a24','#6b4020'],glow:0x51cf66},
+ {name:'Kuil Purba',topic:'Petunjuk bahagi',op:'÷',c:'#ffd8a8',wall:['#4a3a2a','#3f3124'],floor:['#8f7f6d','#7d6e5e'],glow:0xfab005},
+ {name:'Menara Ahli Sihir',topic:'Campur · Kod = A + B − C',op:'?',c:'#fcc2d7',wall:['#3a1f3f','#321a37'],floor:['#5f3dc4','#5235ab'],glow:0xf783ac}
+];
+const ROOMS=[
+ {name:'Ruang Tamu',objs:[['clock','Jam Dinding','Di belakang jam ada nota kecil:'],['painting','Lukisan Lama','Mata dalam lukisan menunjuk ke satu nombor:'],['vase','Pasu Bunga','Di dasar pasu tertulis:']]},
+ {name:'Perpustakaan',objs:[['books','Rak Buku','Sebuah buku merah terbuka di muka surat:'],['globe','Glob Dunia','Glob berpusing dan berhenti pada kod:'],['candle','Lilin Ajaib','Asap lilin membentuk nombor rahsia:']]},
+ {name:'Bilik Muzik',objs:[['piano','Piano Tua','Kekunci piano berbunyi mengikut kiraan:'],['mirror','Cermin Ajaib','Cermin berkabus menunjukkan tulisan:'],['musicbox','Kotak Muzik','Kotak muzik berbisik satu soalan:']]}
+];
+const TIPS={'+':'Tambah puluh dengan puluh dulu, kemudian sa dengan sa.','−':'Tolak puluh dulu, kemudian sa. Atau kira naik dari nombor kecil.','×':'Kira lompat ikut sifir. Contoh sifir 5: 5, 10, 15, 20...','÷':'Fikir: nombor apa darab pembahagi jadi jumlah itu?'};
+
+let best={};try{best=JSON.parse(localStorage.getItem('ms-stars')||'{}')}catch(e){}
+const S={view:'map',state:'idle',wi:0,w:WORLDS[0],room:0,clues:[],door:null,cur:-1,input:'',mist:0,tries:0,keys:0,busy:false};
+
+/* ---------- bunyi ---------- */
+let AC=null,sound=true;
+function tone(f,d,t=0,type='square',v=.05){if(!sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+d+.03)}catch(e){}}
+const sfx={key:()=>tone(R(600,900),.04,0,'square',.03),ok:()=>{tone(660,.08);tone(880,.08,.08);tone(1320,.14,.16)},bad:()=>{tone(260,.15,0,'triangle',.07);tone(200,.2,.12,'triangle',.07)},
+ myst:()=>[330,392,370,294].forEach((f,i)=>tone(f,.3,i*.28,'triangle',.05)),creak:()=>{for(let i=0;i<8;i++)tone(120+i*18,.08,i*.07,'sawtooth',.03)},
+ unlock:()=>{tone(1400,.04,0,'square',.05);tone(1000,.05,.08,'square',.05);tone(90,.25,.15,'triangle',.12)},
+ win:()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.15,i*.12)),tap:()=>tone(520,.05,0,'square',.03)};
+
+/* ---------- teka-teki ---------- */
+function qFor(op,target){
+ let a,b;
+ if(op==='+'){a=R(Math.max(1,Math.floor(target*.3)),Math.max(1,target-1));b=target-a;if(b<1){b=1;a=target-1}}
+ else if(op==='−'){b=R(2,Math.min(40,Math.max(2,Math.floor(target*.8))));a=target+b}
+ else if(op==='×'){return target}
+ else{b=target.d;a=target.q*b;return{a,b,op,ans:target.q}}
+ return{a,b,op,ans:op==='+'?a+b:a-b};
+}
+function hintOf(q){return q.op==='+'?`${q.a} + ${q.b} = ${q.ans}`:q.op==='−'?`Semak: ${q.ans} + ${q.b} = ${q.a}`:q.op==='×'?(q.a<=5?`${q.a} × ${q.b} = ${Array(q.a).fill(q.b).join(' + ')} = ${q.ans}`:`Sifir ${q.b}: ${q.a} × ${q.b} = ${q.ans}`):`Sebab ${q.b} × ${q.ans} = ${q.a}`}
+function mul(r){const t=r<1?[2,5,10][R(0,2)]:[2,3,4,5,10][R(0,4)],a=R(2,10);return{a,b:t,op:'×',ans:a*t}}
+function div(r){const d=r<1?[2,5,10][R(0,2)]:[2,3,4,5,10][R(0,4)];return qFor('÷',{q:R(2,10),d})}
+function makeRoom(op,r){
+ let qs,code;
+ if(op==='+'){const big=r===2;const A=big?R(100,400):R(15,50+r*20),B=big?R(50,300):R(10,40),C=R(2,9);qs=[qFor('+',A),qFor('+',B),qFor('+',C+R(0,0))];code={expr:`A + B + C`,ans:A+B+C}}
+ else if(op==='−'){const big=r===2;const A=big?R(300,900):R(60,99),B=big?R(50,200):R(10,30),C=R(2,9);qs=[qFor('−',A),qFor('−',B),qFor('−',C)];code={expr:`A − B − C`,ans:A-B-C}}
+ else if(op==='×'){qs=[mul(r),mul(r),mul(r)];code={expr:'A + B + C',ans:qs.reduce((s,q)=>s+q.ans,0)}}
+ else if(op==='÷'){qs=[div(r),div(r),div(r)];code={expr:'A + B + C',ans:qs.reduce((s,q)=>s+q.ans,0)}}
+ else{const kinds=shuffle(['+','−','×','÷']).slice(0,3);qs=kinds.map(k=>k==='×'?mul(r):k==='÷'?div(r):qFor(k,k==='+'?R(20,60):R(10,40)));
+  qs.sort((p,q)=>q.ans-p.ans);code={expr:'A + B − C',ans:qs[0].ans+qs[1].ans-qs[2].ans}}
+ qs.forEach(q=>q.hint=hintOf(q));
+ return{qs,code};
+}
+
+/* ---------- 3D ---------- */
+const T=window.THREE,stage=$('#stage'),screenEl=$('#screen');
+let ok3d=!!T,renderer,scene,cam,roomG,kiki,lamp,ghost,bats=[],objs=[],door,parts=[],dust=null,chest=null;
+const BOX=T?new T.BoxGeometry(1,1,1):null;
+const OPOS=[[-3.2,-.6],[0,-2.4],[3.2,-.6]],DOOR=[2.2,-3.05];
+if(ok3d){try{renderer=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){ok3d=false}}
+if(!ok3d)stage.innerHTML='<div class="err">Peranti ini tidak menyokong grafik 3D, tetapi teka-teki masih boleh dimainkan di bawah.</div>';
+else{
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;
+ stage.appendChild(renderer.domElement);
+ scene=new T.Scene();cam=new T.PerspectiveCamera(46,16/10,.1,60);
+ scene.add(new T.HemisphereLight(0x8f7fc0,0x1a0f26,.35));
+ const rs=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+ new ResizeObserver(rs).observe(stage);rs();
+}
+function vox(cs,mat){
+ mat=mat||new T.MeshLambertMaterial({color:0xffffff});
+ const m=new T.InstancedMesh(BOX,mat,Math.max(1,cs.length)),o=new T.Object3D(),col=new T.Color();
+ cs.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.sx||p.s,p.sy||p.s,p.sz||p.s);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,col.set(p.c))});
+ m.castShadow=true;m.receiveShadow=true;return m;
+}
+function spriteCells(map,pal,v,ox=0,oy=0,oz=0){
+ const out=[],h=map.length,w=map[0].length;
+ map.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='.')return;const dd=ch==='k'?3:4;for(let d=0;d<dd;d++)out.push({x:ox+(c-(w-1)/2)*v,y:oy+(h-1-r)*v+v/2,z:oz+(d-(dd-1)/2)*v,c:pal[ch],s:v})}));
+ return out;
+}
+function disposeGroup(g){if(!g)return;if(g.parent)g.parent.remove(g);g.traverse(n=>{if(n.material){if(n.material.map)n.material.map.dispose();n.material.dispose()}if(n.geometry&&n.geometry!==BOX&&n.geometry!==pgeo)n.geometry.dispose()})}
+function tagTex(txt,bg,fg){const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle='#1a0f26';x.fillRect(16,16,96,96);x.fillStyle=bg;x.fillRect(22,22,84,84);
+ x.fillStyle=fg;x.font=`${String(txt).length>2?26:40}px "Press Start 2P", monospace`;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,64,68);const t=new T.CanvasTexture(c);t.magFilter=T.NearestFilter;return t}
+function objCells(kind){
+ const c=[],a=(x,y,z,sx,sy,sz,col)=>c.push({x,y,z,s:1,sx,sy,sz,c:col});
+ if(kind==='clock'){a(0,1,0,.7,2,.4,'#5c3a21');a(0,1.6,.21,.5,.5,.02,'#f1e3c6');a(0,1.65,.23,.04,.2,.02,'#1a0f26');a(.06,1.6,.23,.14,.04,.02,'#1a0f26');a(0,.8,.21,.06,.5,.02,'#ffd23f');a(0,.55,.22,.18,.18,.02,'#ffd23f')}
+ if(kind==='painting'){a(0,1.6,0,1.3,1,.1,'#b8860b');a(0,1.6,.06,1.1,.8,.02,'#2b8a3e');a(0,1.65,.08,.4,.5,.02,'#ffd8a8');a(-.08,1.75,.09,.06,.06,.02,'#1a0f26');a(.08,1.75,.09,.06,.06,.02,'#1a0f26');a(0,.4,0,.9,.8,.5,'#4a3a2a')}
+ if(kind==='vase'){a(0,.4,0,.9,.8,.6,'#5c3a21');a(0,1,0,.35,.4,.35,'#1c7ed6');a(0,1.25,0,.25,.15,.25,'#1971c2');[[-.15,1.55,'#f783ac'],[.15,1.6,'#ffd43b'],[0,1.7,'#ff6b6b']].forEach(([x,y,col])=>{a(x,y-.15,0,.04,.3,.04,'#2b8a3e');a(x,y,0,.14,.14,.14,col)})}
+ if(kind==='books'){a(0,1.1,0,1.4,2.2,.5,'#5c3a21');for(let s=0;s<3;s++)for(let i=0;i<6;i++)a(-.55+i*.21,.5+s*.65,.12,.17,.45+((i*7+s)%3)*.04,.32,['#c92a2a','#1c7ed6','#2b8a3e','#e67700','#7048e8','#ffd23f'][(i+s)%6])}
+ if(kind==='globe'){a(0,.35,0,.6,.7,.6,'#5c3a21');a(0,.85,0,.08,.3,.08,'#b8860b');for(let y=0;y<4;y++)a(0,1.1+y*.14,0,.5-Math.abs(y-1.5)*.12,.14,.5-Math.abs(y-1.5)*.12,y%2?'#1c7ed6':'#2b8a3e')}
+ if(kind==='candle'){a(0,.4,0,.8,.8,.6,'#4a3a2a');[-.2,0,.2].forEach((x,i)=>{a(x,.95+i*.05,0,.12,.3+i*.1,.12,'#f8f9fa');a(x,1.15+i*.1,0,.08,.12,.08,'#ffd43b')})}
+ if(kind==='piano'){a(0,.55,0,1.6,.9,.7,'#1a1a2e');for(let i=0;i<7;i++)a(-.6+i*.2,.98,.3,.17,.04,.2,'#f8f9fa');for(let i=0;i<5;i++)a(-.5+i*.24,1.02,.26,.08,.05,.1,'#1a1a2e');a(0,1.25,-.25,1.6,.5,.2,'#1a1a2e')}
+ if(kind==='mirror'){a(0,1.3,0,.9,1.8,.12,'#b8860b');a(0,1.3,.07,.7,1.55,.02,'#a5d8ff');a(.1,1.5,.09,.12,.4,.01,'#e7f5ff')}
+ if(kind==='musicbox'){a(0,.4,0,.9,.8,.6,'#4a3a2a');a(0,.95,0,.6,.3,.45,'#c2255c');a(0,1.12,0,.64,.05,.49,'#ffd23f');a(0,1.25,0,.1,.2,.1,'#ffd23f');a(0,1.4,0,.2,.08,.04,'#ffd23f')}
+ return c;
+}
+function buildRoom(w,r){
+ if(!ok3d)return;
+ disposeGroup(roomG);objs=[];bats.forEach(disposeGroup);bats=[];chest=null;
+ roomG=new T.Group();const c=[];
+ for(let x=-5;x<=5;x++)for(let z=-3;z<=3;z++)c.push({x:x*.9,y:-.2,z:z*.9-.3,s:.9,sy:.4,c:w.floor[(x+z)&1]});
+ for(let x=-5;x<=5;x++)for(let y=0;y<5;y++)c.push({x:x*.9,y:y*.9+.45,z:-3.4,s:.9,sz:.2,c:w.wall[(x+y)&1]});
+ for(const sd of[-1,1])for(let z=-3;z<=3;z++)for(let y=0;y<5;y++)c.push({x:sd*4.75,y:y*.9+.45,z:z*.9-.3,s:.9,sx:.2,c:w.wall[(z+y+1)&1]});
+ for(let x=-5;x<=5;x++)c.push({x:x*.9,y:.15,z:-3.25,s:.9,sy:.3,sz:.1,c:'#1a0f26'});
+ [[-4.6,3.6,-3.3],[4.6,3.6,-3.3]].forEach(([x,y,z])=>{for(let i=0;i<5;i++)c.push({x:x+(x<0?i*.18:-i*.18),y:y-i*.18,z,s:.03,sx:.5,c:'#ced4da'})});
+ c.push({x:-1.8,y:2.6,z:-3.25,s:1,sx:.9,sy:.7,sz:.05,c:'#b8860b'},{x:-1.8,y:2.6,z:-3.2,s:1,sx:.7,sy:.5,sz:.03,c:'#7048e8'});
+ c.push({x:DOOR[0],y:1.1,z:DOOR[1]-.25,s:1,sx:1.4,sy:2.4,sz:.12,c:'#2a1a36'});
+ roomG.add(vox(c));
+ door=new T.Group();door.position.set(DOOR[0]-.6,0,DOOR[1]-.15);
+ door.add(vox([{x:.6,y:1.1,z:0,s:1,sx:1.2,sy:2.2,sz:.12,c:'#7a4a24'},{x:.6,y:1.6,z:.07,s:1,sx:.9,sy:.6,sz:.02,c:'#5c3a21'},{x:.6,y:.65,z:.07,s:1,sx:.9,sy:.6,sz:.02,c:'#5c3a21'},{x:1.05,y:1.1,z:.1,s:.1,c:'#ffd23f'}]));
+ const lock=vox([{x:0,y:0,z:0,s:.26,sy:.22,c:'#ffd23f'},{x:0,y:.16,z:0,s:.16,sy:.12,sz:.06,c:'#adb5bd'}]);lock.position.set(.6,1.1,.14);door.add(lock);door.userData.lock=lock;
+ roomG.add(door);
+ ROOMS[r].objs.forEach(([kind],i)=>{const g=new T.Group();g.add(vox(objCells(kind)));const [x,z]=OPOS[i];g.position.set(x,0,z);g.rotation.y=i===0?.5:i===2?-.5:0;
+  const tag=new T.Sprite(new T.SpriteMaterial({map:tagTex('?','#7048e8','#fff'),depthTest:false}));tag.scale.set(.6,.6,1);tag.position.y=2.55;tag.renderOrder=5;g.add(tag);
+  const hit=new T.Mesh(new T.BoxGeometry(1.5,2.6,1.2),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.y=1.2;hit.userData.i=i;g.add(hit);
+  const glow=new T.PointLight(w.glow,.7,2.6);glow.position.set(0,1.4,.6);g.add(glow);
+  roomG.add(g);objs.push({g,tag,hit,glow})});
+ for(let i=0;i<3;i++){const b=vox([{x:0,y:0,z:0,s:.12,c:'#1a0f26'},{x:-.14,y:.02,z:0,s:.12,sx:.18,sy:.04,c:'#2a1a36'},{x:.14,y:.02,z:0,s:.12,sx:.18,sy:.04,c:'#2a1a36'},{x:-.03,y:.02,z:.06,s:.025,c:'#ff6b6b'},{x:.03,y:.02,z:.06,s:.025,c:'#ff6b6b'}]);b.userData.p=i*2.1;roomG.add(b);bats.push(b)}
+ const n=80,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*8;pos[i*3+1]=Math.random()*4;pos[i*3+2]=(Math.random()-.5)*6-.5}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));dust=new T.Points(g,new T.PointsMaterial({color:0xd0bfff,size:.04,transparent:true,opacity:.6}));roomG.add(dust);
+ scene.add(roomG);
+}
+if(ok3d){
+ kiki=new T.Group();kiki.add(vox(spriteCells(CAT,BASE,.075).concat([{x:.5,y:.45,z:.15,s:.05,sy:.25,c:'#495057'},{x:.5,y:.25,z:.15,s:.2,sy:.22,c:'#ffe066'},{x:.5,y:.38,z:.15,s:.24,sy:.04,c:'#495057'}])));
+ lamp=new T.PointLight(0xffd08a,1.6,7,1.4);lamp.position.set(.5,.5,.4);lamp.castShadow=true;lamp.shadow.mapSize.set(512,512);kiki.add(lamp);
+ kiki.position.set(0,0,2);kiki.userData={tx:0,tz:2};scene.add(kiki);
+ ghost=new T.Group();ghost.add(vox(spriteCells(GHOST,{w:'#f8f9fa',k:'#1a0f26',p:'#ff8fa3'},.07),new T.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.82,emissive:0x333344})));scene.add(ghost);
+}
+const pgeo=T?new T.BoxGeometry(.08,.08,.08):null;
+function burst(at,cols,n=20){if(!ok3d)return;for(let i=0;i<(reduce?6:n);i++){const m=new T.Mesh(pgeo,new T.MeshBasicMaterial({color:cols[i%cols.length]}));
+ m.position.copy(at);m.userData={vx:(Math.random()-.5)*.08,vy:Math.random()*.1+.03,vz:(Math.random()-.5)*.08,l:R(30,50)};scene.add(m);parts.push(m)}}
+const fts=[];
+function say(s,at,c){if(!ok3d)return;const el=document.createElement('div');el.className='ft';el.textContent=s;el.style.color=c;$('#fts').appendChild(el);fts.push({el,p:at.clone(),l:80})}
+const V=(x,y,z)=>T?new T.Vector3(x,y,z):null;
+function walkTo(x,z){if(kiki)Object.assign(kiki.userData,{tx:x,tz:z})}
+
+/* ---------- gelung ---------- */
+let last=performance.now(),doorOpen=0;
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;const t=now*.001;
+ if(ok3d){
+  const u=kiki.userData,dx=u.tx-kiki.position.x,dz=u.tz-kiki.position.z,d=Math.hypot(dx,dz);
+  if(d>.05){const sp=Math.min(d,dt*3);kiki.position.x+=dx/d*sp;kiki.position.z+=dz/d*sp;kiki.rotation.y=Math.atan2(dx,dz)*.6;kiki.position.y=Math.abs(Math.sin(t*10))*.06}else{kiki.position.y=0;kiki.rotation.y*=.9}
+  lamp.intensity=1.5+Math.sin(t*9)*.08+Math.sin(t*23)*.05;
+  ghost.position.set(Math.sin(t*.5)*3,2.6+Math.sin(t*1.3)*.25,-1.5+Math.cos(t*.4)*1.2);ghost.rotation.y=Math.sin(t*.5)*.6;
+  bats.forEach(b=>{const p=b.userData.p+t*1.4;b.position.set(Math.cos(p)*3.2,3.5+Math.sin(p*2)*.3,-1+Math.sin(p)*1.5);b.rotation.y=-p;b.children?0:0});
+  objs.forEach((o,i)=>{o.tag.position.y=2.55+Math.sin(t*3+i)*.08;o.glow.intensity=S.clues[i]&&S.clues[i].solved?.25:.6+Math.sin(t*4+i)*.25});
+  if(door){if(doorOpen>0){doorOpen=Math.min(1,doorOpen+dt*.9);door.rotation.y=-doorOpen*1.6}else door.rotation.y=0}
+  if(dust){const p=dust.geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)+.003;if(y>4)y=0;p.setY(i,y)}p.needsUpdate=true}
+  if(chest){chest.userData.lid.rotation.x=-Math.min(1.2,(chest.userData.t+=dt)*.8)}
+  parts=parts.filter(m=>{const u2=m.userData;m.position.x+=u2.vx;m.position.y+=u2.vy;m.position.z+=u2.vz;u2.vy-=.004;
+   if(--u2.l>0)return true;scene.remove(m);m.material.dispose();return false});
+  const a=S.view==='map'?Math.sin(t*.25)*.4:Math.sin(t*.2)*.1;
+  cam.position.set(Math.sin(a)*7.2+kiki.position.x*.15,4.3,Math.cos(a)*7.2);cam.lookAt(kiki.position.x*.2,1.1,-1);renderer.render(scene,cam);
+  for(let i=fts.length-1;i>=0;i--){const f=fts[i];f.p.y+=.012;const p=f.p.clone().project(cam);
+   f.el.style.left=((p.x+1)/2*100)+'%';f.el.style.top=((1-p.y)/2*100)+'%';f.el.style.opacity=Math.min(1,f.l/20);
+   if(--f.l<=0){f.el.remove();fts.splice(i,1)}}
+ }
+ requestAnimationFrame(loop);
+}
+
+/* ---------- aliran ---------- */
+const msgEl=$('#msg'),over=$('#over'),notes=$('#notes'),disp=$('#disp'),ghostEl=$('#ghost');
+$('#keysPad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button class="px" data-k="${k}" style="--c:${k==='✓'?'#8ce99a':k==='⌫'?'#ffc9c9':'#e5dbff'}">${k}</button>`).join('');
+const L='ABC';
+function hud(){$('#roomN').textContent=(S.room+1)+'/3';$('#roomT').textContent=ROOMS[S.room].name.toUpperCase();$('#keys').textContent=S.keys}
+function renderNotes(){
+ notes.innerHTML=S.clues.map((c,i)=>`<button class="obj${c.solved?' solved':''}${S.cur===i?' now':''}" data-i="${i}">${c.name.toUpperCase()}<b>${c.solved?L[i]+' = '+c.q.ans:'?'}</b></button>`).join('')+
+  `<button class="obj door${S.clues.every(c=>c.solved)?' ready':''}" data-i="door" ${S.clues.every(c=>c.solved)?'':'disabled'}>🔒 PINTU<b>${S.clues.every(c=>c.solved)?'BUKA KOD':'3 PETUNJUK'}</b></button>`;
+}
+function renderMap(){
+ $('#worlds').innerHTML=WORLDS.map((w,i)=>{const n=best[i]||0;
+  return `<button class="world" data-w="${i}" style="--c:${w.c}"><canvas width="18" height="18" data-m="${i}"></canvas><div><b>${w.name}</b><span>${w.topic}</span><div class="stars">${'★'.repeat(n)}${'☆'.repeat(3-n)}</div></div></button>`}).join('');
+ document.querySelectorAll('canvas[data-m]').forEach((c,i)=>{const x=c.getContext('2d'),w=WORLDS[i];
+  x.fillStyle=w.wall[0];x.fillRect(3,6,12,11);x.fillStyle='#1a0f26';for(let k=0;k<5;k++)x.fillRect(2+k,6-k,14-2*k,1);x.fillStyle='#7a4a24';x.fillRect(7,11,4,6);x.fillStyle='#ffd23f';x.fillRect(10,13,1,1);x.fillRect(4,8,2,2);x.fillRect(12,8,2,2);
+  x.fillStyle='#f8f9fa';x.fillRect(13,1,3,3);x.fillStyle='#1a0f26';x.fillRect(13,2,1,1);x.fillRect(15,2,1,1)});
+}
+function setView(v){S.view=v;$('#map').hidden=v!=='map';$('#game').hidden=v!=='game';$('#hud').hidden=v!=='game';over.hidden=true}
+function startWorld(i){S.wi=i;S.w=WORLDS[i];S.room=0;S.mist=0;S.keys=0;S.state='run';$('#wname').textContent=S.w.name.toUpperCase();setView('game');enterRoom();screenEl.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
+function enterRoom(){
+ const rm=makeRoom(S.w.op,S.room);
+ S.clues=ROOMS[S.room].objs.map((o,i)=>({kind:o[0],name:o[1],flavor:o[2],q:rm.qs[i],solved:false}));S.door=rm.code;S.cur=-1;doorOpen=0;
+ buildRoom(S.w,S.room);walkTo(0,2);if(kiki)kiki.position.set(0,0,2.6);
+ hud();renderNotes();sfx.myst();
+ $('#ttl').textContent=ROOMS[S.room].name.toUpperCase();$('#qtext').textContent='Bilik ini gelap dan sunyi... Ketik objek yang bercahaya untuk mencari petunjuk.';$('#eq').textContent='';
+ $('#padWrap').hidden=true;msgEl.textContent='';ghostEl.hidden=true;
+}
+function openObj(i){
+ if(S.state!=='run')return;const c=S.clues[i];if(!c||c.solved)return;sfx.tap();
+ S.cur=i;S.input='';S.tries=0;S.busy=false;renderNotes();
+ const [x,z]=OPOS[i];walkTo(x*.75,z+1.3);
+ $('#ttl').textContent=`PETUNJUK ${L[i]}: ${c.name.toUpperCase()}`;$('#qtext').textContent=c.flavor;$('#eq').textContent=`${c.q.a} ${c.q.op} ${c.q.b} = ?`;
+ $('#padWrap').hidden=false;disp.textContent='_';msgEl.textContent='Taip jawapan, kemudian tekan ✓';msgEl.className='msg';ghostEl.hidden=true;
+}
+function openDoor(){
+ if(S.state!=='run'||!S.clues.every(c=>c.solved))return;sfx.tap();
+ S.cur='door';S.input='';S.tries=0;S.busy=false;renderNotes();walkTo(DOOR[0]-.3,DOOR[1]+1.4);
+ const v=S.clues.map(c=>c.q.ans);
+ $('#ttl').textContent='🔒 KOD PINTU';
+ $('#qtext').textContent=`Tulisan di mangga: "Kod = ${S.door.expr}". Guna nombor petunjuk: A = ${v[0]}, B = ${v[1]}, C = ${v[2]}.`;
+ $('#eq').textContent=S.door.expr.replace('A',v[0]).replace('B',v[1]).replace('C',v[2])+' = ?';
+ $('#padWrap').hidden=false;disp.textContent='_';msgEl.textContent='Kira kod, taip, kemudian tekan ✓';msgEl.className='msg';ghostEl.hidden=true;
+}
+function press(k){
+ if(S.busy||S.cur===-1)return;
+ if(k==='⌫'){S.input=S.input.slice(0,-1);sfx.key()}
+ else if(k==='✓'){submit();return}
+ else if(S.input.length<4){S.input+=k;sfx.key()}
+ disp.textContent=S.input||'_';
+}
+function submit(){
+ if(!S.input)return;const v=+S.input,isDoor=S.cur==='door',target=isDoor?S.door.ans:S.clues[S.cur].q.ans;
+ if(v===target){S.busy=true;sfx.ok();
+  if(isDoor){sfx.unlock();msgEl.textContent=`Klik! Mangga terbuka. Kod ${target} betul!`;msgEl.className='msg good';S.keys++;hud();
+   if(ok3d){door.userData.lock.visible=false;burst(V(DOOR[0],1.2,DOOR[1]+.2),['#ffd23f','#fff'],20);say('TERBUKA!',V(DOOR[0],2.6,DOOR[1]),'#ffd23f')}
+   setTimeout(()=>{sfx.creak();doorOpen=.01;walkTo(DOOR[0],DOOR[1]-.4)},700);
+   setTimeout(nextRoom,2600);
+  }else{const c=S.clues[S.cur];c.solved=true;msgEl.textContent=`Betul! Petunjuk ${L[S.cur]} = ${target}. Catat dalam nota!`;msgEl.className='msg good';
+   if(ok3d){const o=objs[S.cur];o.tag.material.map.dispose();o.tag.material.map=tagTex(L[S.cur]+'='+target,'#2b8a3e','#fff');o.tag.material.needsUpdate=true;burst(o.g.position.clone().add(V(0,1.6,.4)),['#69db7c','#fff','#ffd23f'],18)}
+   renderNotes();
+   setTimeout(()=>{S.cur=-1;$('#padWrap').hidden=true;renderNotes();
+    $('#qtext').textContent=S.clues.every(x=>x.solved)?'Semua petunjuk dijumpai! Ketik PINTU untuk masukkan kod.':'Bagus! Cari petunjuk seterusnya.';$('#eq').textContent='';
+    if(S.clues.every(x=>x.solved)&&ok3d)say('Pintu sedia!',V(DOOR[0],2.8,DOOR[1]),'#ffd23f')},1200);
+  }
+ }else{S.mist++;S.tries++;sfx.bad();S.input='';disp.textContent='_';
+  const op=isDoor?null:S.clues[S.cur].q.op;
+  msgEl.textContent=isDoor?'Mangga tak terbuka. Kira semula kod itu.':'Hmm, bukan itu. Cuba lagi!';msgEl.className='msg bad';
+  ghostEl.hidden=false;ghostEl.textContent=S.tries>=2?`👻 Hantu Comel berbisik: jawapannya ${target}. ${isDoor?$('#eq').textContent.replace('?',target):S.clues[S.cur].q.hint}`:`👻 Hantu Comel berbisik: ${isDoor?'Kira dua nombor pertama dulu, kemudian nombor ketiga.':TIPS[op]}`;
+ }
+}
+function nextRoom(){
+ const f=$('#fade');f.style.opacity=1;
+ setTimeout(()=>{S.room++;if(S.room>=3){treasure();f.style.opacity=0;return}enterRoom();f.style.opacity=0},550);
+}
+function treasure(){
+ S.state='end';S.cur=-1;$('#padWrap').hidden=true;
+ if(ok3d){disposeGroup(roomG);objs=[];bats=[];roomG=new T.Group();const c=[];
+  for(let x=-5;x<=5;x++)for(let z=-3;z<=3;z++)c.push({x:x*.9,y:-.2,z:z*.9-.3,s:.9,sy:.4,c:(x+z)&1?'#b8860b':'#a67c00'});
+  for(let i=0;i<40;i++)c.push({x:R(-35,35)/10,y:.05,z:R(-25,15)/10,s:.14,sy:.06,c:'#ffd43b'});
+  roomG.add(vox(c));chest=new T.Group();chest.add(vox([{x:0,y:.35,z:0,s:1,sx:1.4,sy:.7,sz:.9,c:'#7a4a24'},{x:0,y:.35,z:.46,s:1,sx:1.42,sy:.1,sz:.02,c:'#ffd23f'},{x:0,y:.5,z:.0,s:1,sx:1.2,sy:.3,sz:.7,c:'#ffd43b'}]));
+  const lid=new T.Group();lid.position.set(0,.7,-.45);lid.add(vox([{x:0,y:.12,z:.45,s:1,sx:1.4,sy:.25,sz:.9,c:'#8b5a2b'},{x:0,y:.12,z:.9,s:1,sx:1.42,sy:.25,sz:.04,c:'#ffd23f'}]));chest.add(lid);chest.userData={lid,t:0};
+  chest.position.set(0,0,-1.2);roomG.add(chest);const gl=new T.PointLight(0xffd43b,2,6);gl.position.set(0,1.5,-.6);roomG.add(gl);scene.add(roomG);
+  walkTo(0,.4);for(let i=0;i<6;i++)setTimeout(()=>burst(V(R(-1,1)*.4,1.2,-1.2),['#ffd23f','#fff','#ff8787','#74c0fc','#69db7c'],26),600+i*250)}
+ sfx.win();hud();
+ const st=S.mist<=1?3:S.mist<=4?2:1;
+ if(st>(best[S.wi]||0)){best[S.wi]=st;try{localStorage.setItem('ms-stars',JSON.stringify(best))}catch(e){}}
+ const nx=S.wi<WORLDS.length-1?`<button class="px" data-act="next" style="--c:#8ce99a">Misteri seterusnya →</button>`:'';
+ $('#ttl').textContent='HARTA KARUN!';$('#qtext').textContent='Kiki jumpa peti harta karun yang hilang sejak 100 tahun!';$('#eq').textContent='';
+ setTimeout(()=>{over.innerHTML=`<h2>Misteri selesai!</h2><div class="big-stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>
+  <p>Kiki buka 3 pintu dan jumpa harta karun ${S.w.name}! Salah: ${S.mist} kali.</p><div class="row"><button class="px" data-act="again">Main lagi</button>${nx}<button class="px" data-act="map" style="--c:#e5dbff">Peta</button></div>`;over.hidden=false},2600);
+}
+function toMap(){S.state='idle';S.cur=-1;renderMap();setView('map');demo()}
+function demo(){if(!ok3d)return;S.clues=[];buildRoom(S.w,0);walkTo(0,1.6)}
+
+notes.addEventListener('click',e=>{const b=e.target.closest('.obj');if(!b||b.disabled)return;if(b.dataset.i==='door')openDoor();else openObj(+b.dataset.i)});
+$('#keysPad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)});
+$('#worlds').addEventListener('click',e=>{const b=e.target.closest('.world');if(b){sfx.tap();startWorld(+b.dataset.w)}});
+over.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.act;if(!a)return;sfx.tap();
+ if(a==='again')startWorld(S.wi);else if(a==='next')startWorld(S.wi+1);else toMap()});
+$('#back').addEventListener('click',()=>{sfx.tap();toMap()});
+$('#snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent='Bunyi: '+(sound?'ON':'OFF');sfx.tap()});
+addEventListener('keydown',e=>{if(S.view!=='game')return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('⌫');else if(e.key==='Enter')press('✓')});
+if(ok3d){const ray=new T.Raycaster(),pt=new T.Vector2();
+ renderer.domElement.addEventListener('pointerdown',e=>{if(S.view!=='game'||S.state!=='run')return;const r=renderer.domElement.getBoundingClientRect();
+  pt.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(pt,cam);
+  const h=ray.intersectObjects(objs.map(o=>o.hit));if(h.length)openObj(h[0].object.userData.i);
+  else if(door&&ray.intersectObject(door,true).length)openDoor()})}
+
+renderMap();setView('map');demo();requestAnimationFrame(loop);
+if(document.fonts&&document.fonts.load)document.fonts.load('40px "Press Start 2P"');
+}
+</script>
+</body>
+</html>

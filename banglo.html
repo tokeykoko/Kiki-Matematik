@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2a1b3d">
+<title>Pembina Banglo Kiki</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ceria, bangga, tapak binaan mainan
+   IDEA: set blok binaan voxel: banglo naik peringkat demi peringkat
+   PICTURE: tapak binaan dengan kren kuning, Kiki bertopi keselamatan, banglo dua tingkat terbentuk
+   COLOUR and TYPE: ungu plum, kuning kren, warna banglo pilihan pemain; Press Start 2P + Pixelify Sans
+   LAYOUT: tajuk kecil, skrin 3D lebar, kad peringkat + soalan + 4 jawapan */
+:root{color-scheme:dark;--bg:#2a1b3d;--panel:#3d2a56;--ink:#fff4e0;--mute:#d4c3ec;--y:#ffd23f;--k:#1a0f26}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 'Pixelify Sans',system-ui,sans-serif;overflow-x:clip;
+ background-image:radial-gradient(#ffffff12 1.5px,transparent 1.5px);background-size:18px 18px}
+.wrap{max-width:800px;margin:0 auto;padding:16px max(4vw,12px) 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+h1{font:clamp(17px,4.6vw,26px)/1.25 'Press Start 2P',monospace;margin:0;color:var(--y);text-shadow:3px 3px 0 var(--k)}
+.sub{margin:6px 0 0;color:var(--mute);font-size:16px}
+.px{--c:var(--y);font:11px/1.2 'Press Start 2P',monospace;color:var(--k);background:var(--c);border:3px solid var(--k);padding:12px 14px;min-height:44px;cursor:pointer;
+ box-shadow:inset -4px -4px 0 #0003,inset 4px 4px 0 #fff7,0 5px 0 var(--k);transition:transform .06s}
+.px:active{transform:translateY(4px);box-shadow:inset -4px -4px 0 #0003,inset 4px 4px 0 #fff7,0 1px 0 var(--k)}
+.px:focus-visible,.world:focus-visible,.sw:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.px:disabled{cursor:default;opacity:.35}
+.screen{position:relative;aspect-ratio:16/10;width:100%;overflow:hidden;border:4px solid var(--k);box-shadow:0 0 0 5px #5b3f80,0 10px 0 5px var(--k);background:#8ccdfb}
+#stage,#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.err{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:#1a0f26}
+.hud{position:absolute;inset:0 0 auto 0;padding:8px 10px;pointer-events:none;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.chip{background:#1a0f26e0;border:3px solid var(--k);box-shadow:inset 0 0 0 3px #5b3f80;padding:7px 10px;font:clamp(9px,2.6vw,13px)/1.4 'Press Start 2P';white-space:nowrap}
+.chip b{color:var(--y)}
+.ft{position:absolute;font:clamp(12px,3.2vw,20px) 'Press Start 2P';text-shadow:3px 3px 0 var(--k);transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
+.over{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:#1a0f26c8;padding:12px}
+[hidden]{display:none!important}
+.over h2{font:clamp(16px,5vw,28px)/1.2 'Press Start 2P';margin:0;color:var(--y);text-shadow:3px 3px 0 #000}
+.over p{margin:0;font-size:clamp(15px,3.6vw,19px)}
+.big-stars{font-size:clamp(30px,9vw,52px);color:var(--y);letter-spacing:6px;text-shadow:3px 3px 0 #000;line-height:1}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 10px;flex-wrap:wrap}
+.tag{font:11px/1.4 'Press Start 2P';color:var(--mute)}
+.card{background:#fff8e7;color:var(--k);border:4px solid var(--k);box-shadow:0 6px 0 var(--k);padding:14px 16px}
+.stg{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font:9px/1.4 'Press Start 2P';color:#7a5200}
+.prog{height:14px;border:3px solid var(--k);background:#e9dfc9;margin:8px 0 12px;position:relative}
+.prog b{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(45deg,#ffd23f 0 8px,#fab005 8px 16px);transition:width .5s}
+.card p{margin:4px 0 10px;font-size:19px;line-height:1.35}
+.eq{font:clamp(18px,5.6vw,32px)/1.2 'Press Start 2P';text-align:center;margin:6px 0 14px;white-space:nowrap}
+.ans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ans .px{font-size:clamp(14px,4.4vw,24px);min-height:68px;padding:10px 2px}
+.ans .px:nth-child(1){--c:#ff8787}.ans .px:nth-child(2){--c:#74c0fc}.ans .px:nth-child(3){--c:#8ce99a}.ans .px:nth-child(4){--c:#ffc078}
+.ans .px.ok{--c:#fff;outline:4px solid #2f9e44;outline-offset:2px}
+@media(max-width:480px){.ans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.msg{min-height:48px;font-weight:700;font-size:18px;margin-top:12px;display:grid;place-items:center;text-align:center}
+.msg.good{color:#2b8a3e}.msg.bad{color:#c92a2a}
+.pick h4{font:10px/1.4 'Press Start 2P';margin:4px 0 10px;color:#7a5200}
+.sws{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.sw{width:58px;height:58px;border:4px solid var(--k);background:var(--s);cursor:pointer;box-shadow:inset -5px -5px 0 #0002,inset 5px 5px 0 #fff6;font:8px 'Press Start 2P';color:var(--k);display:grid;place-items:end center;padding-bottom:3px}
+.sw.on{outline:4px solid #f08c00;outline-offset:3px}
+h3{font:13px/1.4 'Press Start 2P';margin:26px 0 14px;color:var(--y)}
+.worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.world{display:grid;grid-template-columns:68px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:var(--c);border:4px solid var(--k);padding:12px;cursor:pointer;color:var(--k);font:inherit;
+ box-shadow:inset -4px -4px 0 #0002,inset 4px 4px 0 #fff6,0 6px 0 var(--k)}
+.world:active{transform:translateY(4px)}
+.world canvas{width:68px;height:68px;image-rendering:pixelated;background:#ffffff55;border:3px solid var(--k)}
+.world b{font:11px/1.45 'Press Start 2P';display:block}
+.world span{display:block;font-size:16px;line-height:1.25;margin-top:4px}
+.stars{font-size:22px;letter-spacing:2px;line-height:1;margin-top:6px}
+.how{background:var(--panel);border:4px solid var(--k);padding:14px 16px;margin-top:22px;font-size:17px}
+.how p{margin:0 0 6px}.how p:last-child{margin:0}
+@media(prefers-reduced-motion:reduce){.px,.world{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header><a class="px" href="index.html" style="--c:#e5dbff;text-decoration:none;display:inline-flex;align-items:center">← Menu</a>
+  <div><h1>Pembina Banglo Kiki</h1><p class="sub">Darjah 2 · Jawab betul, bina banglo impian peringkat demi peringkat!</p></div>
+  <button class="px" id="snd" style="--c:#e5dbff">Bunyi: ON</button>
+ </header>
+
+ <div class="screen" id="screen">
+  <div id="stage" aria-label="Tapak binaan 3D: banglo dibina blok demi blok"></div>
+  <div class="hud" id="hud" hidden>
+   <div class="chip">PERINGKAT <b id="lvl">0/12</b></div>
+   <div class="chip">BANGLO SIAP <b id="built">0</b></div>
+  </div>
+  <div id="fts"></div>
+  <div class="over" id="over" hidden></div>
+ </div>
+
+ <section id="map">
+  <h3>Pilih tapak</h3>
+  <div class="worlds" id="worlds"></div>
+  <div class="how">
+   <p><b>Cara main:</b> Pilih warna dinding dan bumbung banglo kamu.</p>
+   <p>Setiap jawapan betul = satu peringkat binaan: asas, lantai, dinding, tingkap, tingkat atas, bumbung, anjung kereta, pagar, taman dan kolam!</p>
+   <p>Salah tak apa: baca petua dan cuba lagi. Siapkan banglo dengan sedikit silap untuk dapat 3 bintang.</p>
+  </div>
+ </section>
+
+ <section id="game" hidden>
+  <div class="bar">
+   <button class="px" id="back" style="--c:#e5dbff">← Peta</button>
+   <span class="tag" id="wname"></span>
+  </div>
+  <div class="card pick" id="pick">
+   <h4>1. PILIH WARNA DINDING</h4><div class="sws" id="swW"></div>
+   <h4>2. PILIH WARNA BUMBUNG</h4><div class="sws" id="swR"></div>
+   <button class="px" id="go" style="--c:#8ce99a">Mula bina!</button>
+  </div>
+  <div class="card" id="play" hidden>
+   <div class="stg"><span id="stgName">PERINGKAT 1</span><span id="stgNext"></span></div>
+   <div class="prog"><b id="pbar"></b></div>
+   <p id="qtext"></p>
+   <div class="eq" id="eq"></div>
+   <div class="ans" id="ans"></div>
+   <div class="msg" id="msg" aria-live="polite"></div>
+  </div>
+ </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[R(0,a.length-1)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const CAT=[".k........k.",".kk......kk.",".kokkkkkkok.",".kooooooook.",".kowkoowkok.",".koooppoook.",".kwoooooowk.","..kkkkkkkk..","..kbbbbbbk..",".kbboooobbk.","..kookkook..","..kk....kk.."];
+const HAT=["...kkkkkk...","..kyyyyyyk..",".kyyyyyyyyk.","kkkkkkkkkkkk"];
+const BASE={k:'#2a1a36',w:'#ffffff',o:'#f7963a',p:'#ff8fa3',b:'#f08c00',y:'#ffd23f',r:'#ff4d5e'};
+const WALLS=[['#fff1d6','Krim'],['#ffc9c9','Merah jambu'],['#a5d8ff','Biru'],['#b2f2bb','Hijau'],['#e5dbff','Ungu']];
+const ROOFS=[['#c92a2a','Bata'],['#1c3f94','Biru'],['#7a4a24','Coklat'],['#2b8a3e','Hijau'],['#495057','Kelabu']];
+const WORLDS=[
+ {name:'Tapak Hutan',topic:'Tambah hingga 1000',op:'+',c:'#b2f2bb',scene:'forest',sky:['#5fb8f5','#a5dcff','#e3f5ff'],ground:['#7bd88a','#6bc97a']},
+ {name:'Tapak Pantai',topic:'Tolak hingga 1000',op:'−',c:'#ffe8a3',scene:'beach',sky:['#3bc9db','#99e9f2','#e3fafc'],ground:['#ffe8a3','#ffdf8a']},
+ {name:'Tapak Bukit',topic:'Sifir 2, 3, 4, 5, 10',op:'×',c:'#ffd8a8',scene:'hill',sky:['#ff8a65','#ffb98a','#ffe3b8'],ground:['#94d82d','#82c91e']},
+ {name:'Tapak Salji',topic:'Bahagi tanpa baki',op:'÷',c:'#d0ebff',scene:'snow',snow:1,sky:['#3d8fe0','#7cc0fa','#d0ebff'],ground:['#ffffff','#edf2ff']},
+ {name:'Tapak Bandar',topic:'Campur semua',op:'?',c:'#d0bfff',scene:'city',night:1,sky:['#0b0618','#1d1236','#3a2459'],ground:['#69db7c','#51cf66']}
+];
+const STAGES=['Asas konkrit','Lantai jubin','Dinding bawah','Dinding tinggi','Pintu & tingkap','Lantai atas','Tingkat dua','Bumbung','Puncak bumbung','Anjung kereta','Pagar','Taman & kolam'];
+
+let best={};try{best=JSON.parse(localStorage.getItem('pb-stars')||'{}')}catch(e){}
+let built=0;try{built=+(localStorage.getItem('pb-built')||0)}catch(e){}
+const S={view:'map',state:'idle',wi:0,w:WORLDS[0],wall:0,roof:0,stage:0,mist:0,n:0,q:null,busy:false};
+
+/* ---------- bunyi ---------- */
+let AC=null,sound=true;
+function tone(f,d,t=0,type='square',v=.05){if(!sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+d+.03)}catch(e){}}
+const sfx={ok:()=>{tone(660,.08);tone(880,.08,.08);tone(1320,.14,.16)},bad:()=>{tone(260,.15,0,'triangle',.07);tone(200,.2,.12,'triangle',.07)},
+ build:()=>{for(let i=0;i<8;i++)tone(R(140,260),.05,.1+i*.12,'triangle',.08)},
+ win:()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.16,i*.12)),tap:()=>tone(520,.05,0,'square',.03)};
+
+/* ---------- soalan ---------- */
+function gen(op,l){
+ if(op==='?')op=['+','−','×','÷'][R(0,3)];
+ let a,b,ans,hint='';
+ if(op==='+'){if(l<3){a=R(11,79);b=R(2,Math.min(19,100-a))}else if(l<7){a=R(20,80);b=R(10,100-a)}else{a=R(100,800);b=R(10,Math.min(199,1000-a))}ans=a+b;hint=`${a} + ${b} = ${ans}`}
+ else if(op==='−'){if(l<3){a=R(20,99);b=R(1,9)}else if(l<7){a=R(30,99);b=R(10,a-5)}else{a=R(200,999);b=R(10,Math.min(299,a-10))}ans=a-b;hint=`Semak: ${ans} + ${b} = ${a}`}
+ else if(op==='×'){const t=l<5?[2,5,10][R(0,2)]:[2,3,4,5,10][R(0,4)];a=R(2,10);b=t;ans=a*b;hint=a<=5?`${a} × ${b} = ${Array(a).fill(b).join(' + ')}`:`Sifir ${b}: ${a} × ${b} = ${ans}`}
+ else{const t=l<5?[2,5,10][R(0,2)]:[2,3,4,5,10][R(0,4)];ans=R(1,10);b=t;a=t*ans;hint=`Sebab ${b} × ${ans} = ${a}`}
+ const T={'+':[`Lori bawa ${a} bata pagi tadi dan ${b} bata lagi petang. Berapa jumlah bata?`,`Kiki ada ${a} jubin biru dan ${b} jubin putih. Berapa semua jubin?`,`Pagar kiri ${a} m dan pagar kanan ${b} m. Berapa jumlah panjang pagar?`],
+  '−':[`Ada ${a} bata di tapak. Pekerja guna ${b} bata untuk dinding. Berapa bata tinggal?`,`Kiki beli ${a} paku. ${b} paku tercicir. Berapa paku tinggal?`,`Kayu panjang ${a} cm. Kiki potong ${b} cm. Berapa cm tinggal?`],
+  '×':[`Ada ${a} tingkap. Setiap tingkap perlu ${b} skru. Berapa semua skru?`,`${a} timbunan bata, setiap timbunan ada ${b} bata. Berapa semua bata?`,`${a} tin cat, setiap tin cukup untuk ${b} meter dinding. Berapa meter semuanya?`],
+  '÷':[`${a} batang kayu dibahagi sama rata kepada ${b} pekerja. Berapa seorang dapat?`,`${a} pasu bunga disusun sama rata dalam ${b} baris. Berapa pasu sebaris?`,`${a} jubin dibahagi sama rata untuk ${b} bilik. Berapa jubin sebilik?`]};
+ const s=new Set([ans]);
+ const d=op==='×'?[b,-b,1,-1,2]:op==='÷'?[1,-1,2,-2,3]:ans<100?[1,-1,10,-10,2,-2]:[1,-1,10,-10,100,-100];
+ let g=0;while(s.size<4&&g++<80){const v=ans+pick(d);if(v>=0)s.add(v)}
+ let j=1;while(s.size<4)s.add(ans+j++*3);
+ return{text:pick(T[op]),eq:`${a} ${op} ${b} = ?`,ans,hint,op,opts:[...s].sort(()=>Math.random()-.5)};
+}
+
+/* ---------- reka bentuk banglo (grid) ---------- */
+function design(wall,roof){
+ const st=STAGES.map(()=>[]),U=.4;
+ const add=(k,x,y,z,c,sy=1,sx=1,sz=1)=>st[k].push({x:x*U,y:y*U+U*sy/2,z:z*U,c,sx:U*sx,sy:U*sy,sz:U*sz});
+ const shade=(c,f)=>'#'+new THREE.Color(c).multiplyScalar(f).getHexString();
+ const W2=shade(wall,.9),TRIM='#ffffff',GL='#4dabf7';
+ // 0 asas
+ for(let x=-7;x<=6;x++)for(let z=-5;z<=4;z++)add(0,x,-.6,z,(x+z)&1?'#adb5bd':'#9aa1a9',.6);
+ // 1 lantai
+ for(let x=-6;x<=5;x++)for(let z=-4;z<=3;z++)add(1,x,0,z,(x+z)&1?'#f1e3c6':'#e6d2ad',.25);
+ [[4,'#ced4da'],[5,'#dee2e6']].forEach(([z,c],i)=>{for(let x=-1;x<=2;x++)add(1,x,-.6+(1-i)*.3,z,c,.3)});
+ const front=z=>z===3,peri=(x,z,x0,x1,z0,z1)=>x===x0||x===x1||z===z0||z===z1;
+ const isWin1=(x,y,z)=>(y===2||y===3)&&((front(z)&&((x>=-4&&x<=-3)||(x>=3&&x<=4)))||((x===-6||x===5)&&(z>=-1&&z<=0))||(z===-4&&(x>=-2&&x<=1)));
+ const isDoor=(x,y,z)=>front(z)&&(x===0||x===1)&&y>=0&&y<=3;
+ // 2,3 dinding bawah (y0..1, y2..4)
+ for(let x=-6;x<=5;x++)for(let z=-4;z<=3;z++){if(!peri(x,z,-6,5,-4,3))continue;
+  for(let y=0;y<=4;y++){if(isDoor(x,y,z)||isWin1(x,y,z))continue;add(y<=1?2:3,x,y+.25,z,(x+y+z)&1?wall:W2)}}
+ // 4 pintu & tingkap
+ for(let x=-6;x<=5;x++)for(let z=-4;z<=3;z++){if(!peri(x,z,-6,5,-4,3))continue;for(let y=0;y<=4;y++){
+  if(isDoor(x,y,z))add(4,x,y+.25,z,y===3?'#5c3a21':'#8b5a2b');else if(isWin1(x,y,z))add(4,x,y+.25,z,GL)}}
+ [-4.5,3.5].forEach(x=>{add(4,x,1.95,3.35,TRIM,.25,2.4,.5);add(4,x,4.05,3.35,TRIM,.25,2.4,.5)});
+ add(4,.5,4.2,3.4,TRIM,.3,2.6,.6);
+ // 5 lantai atas + balkoni
+ for(let x=-7;x<=6;x++)for(let z=-5;z<=4;z++)add(5,x,5.25,z,(x===-7||x===6||z===-5||z===4)?TRIM:'#dee2e6',.6);
+ for(let x=-2;x<=3;x++){add(5,x,5.85,4,TRIM,.9,.4,.4)}
+ add(5,.5,6.4,4,TRIM,.2,6,.5);
+ // 6 tingkat dua
+ const isWin2=(x,y,z)=>(y===7||y===8)&&((front(z)&&((x>=-4&&x<=-3)||(x>=-1&&x<=2)||(x>=4&&x<=4)))||((x===-6||x===5)&&(z>=-2&&z<=1))||(z===-4&&(x>=-3&&x<=2)));
+ for(let x=-6;x<=5;x++)for(let z=-4;z<=3;z++){if(!peri(x,z,-6,5,-4,3))continue;
+  for(let y=6;y<=9;y++)add(6,x,y-.15,z,isWin2(x,y,z)?GL:(x+y+z)&1?wall:W2)}
+ // 7,8 bumbung bertingkat
+ const RL=shade(roof,1.15);
+ [[-8,7,-6,5],[-7,6,-5,4],[-6,5,-4,3],[-5,4,-3,2],[-4,3,-2,1],[-3,2,-1,0]].forEach(([x0,x1,z0,z1],i)=>{
+  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){if(i<5&&!peri(x,z,x0,x1,z0,z1)&&i!==4)continue;add(i<3?7:8,x,9.85+i*.7,z,(x+z+i)&1?roof:RL,.7)}});
+ for(let y=12;y<=14;y++)add(8,3,y,-2,'#868e96');add(8,3,14.8,-2,'#495057',.4,1.2,1.2);
+ // 9 anjung kereta + kereta
+ for(let x=7;x<=12;x++)for(let z=-2;z<=6;z++)add(9,x,-.6,z,(x+z)&1?'#ced4da':'#bac1c9',.6);
+ [[7,-2],[12,-2],[7,4],[12,4]].forEach(([x,z])=>{for(let y=0;y<=5;y++)add(9,x,y,z,TRIM,1,.6,.6)});
+ for(let x=7;x<=12;x++)for(let z=-2;z<=4;z++)add(9,x,6,z,(x===7||x===12||z===-2||z===4)?roof:'#e9ecef',.5);
+ const car='#e03131';for(let x=8.3;x<=10.7;x+=.8)for(let z=-.5;z<=3.5;z+=.8)add(9,x,.2,z,car,.9,.8,.8);
+ for(let x=8.7;x<=10.3;x+=.8)for(let z=.4;z<=2;z+=.8)add(9,x,1.1,z,z>1.5?GL:'#c92a2a',.8,.8,.8);
+ [[8.2,-.4],[10.8,-.4],[8.2,3.2],[10.8,3.2]].forEach(([x,z])=>add(9,x,-.1,z,'#212529',.7,.5,.7));
+ // 10 pagar
+ for(let x=-10;x<=14;x++)for(const z of[-8,8]){if(z===8&&((x>=7&&x<=12)||(x>=0&&x<=1)))continue;add(10,x,-.3,z,'#ffffff',.9,.25,.25);if(x%2===0)add(10,x,-.3,z,'#ffffff',1.6,.4,.4)}
+ for(let z=-8;z<=8;z++)for(const x of[-10,14]){add(10,x,-.3,z,'#ffffff',.9,.25,.25);if(z%2===0)add(10,x,-.3,z,'#ffffff',1.6,.4,.4)}
+ [[7,8],[12,8],[0,8],[1,8]].forEach(([x,z])=>add(10,x,-.3,z,'#ffd23f',2.2,.6,.6));
+ // 11 taman & kolam
+ for(let x=-8;x<=-3;x++)for(let z=5;z<=7;z++){const rim=x===-8||x===-3||z===5||z===7;add(11,x,-.55,z,rim?'#f8f9fa':((x+z)&1?'#4dabf7':'#74c0fc'),rim?.6:.35)}
+ for(let z=4;z<=7;z++)for(let x=0;x<=1;x++)add(11,x,-.62,z,'#e9ecef',.3);
+ [[-9,-7],[13,-7],[-9,3],[13,7.4]].forEach(([x,z],i)=>{for(let y=0;y<=2;y++)add(11,x,y-.4,z,'#7a4a24',1,.7,.7);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)add(11,x+a,2.6,z+b,(a+b+i)&1?'#2f9e44':'#40c057');add(11,x,3.6,z,'#51cf66')});
+ for(let x=-9;x<=6;x+=1.5){if(x>-.5&&x<2)continue;add(11,x,-.4,7.2,'#2f9e44',.5,.6,.6);add(11,x,.1,7.2,pick(['#ff8787','#ffd43b','#f783ac','#da77f2']),.4,.5,.5)}
+ add(11,-5.5,-.2,4.4,'#ffd43b',.5,1.4,.6);
+ st.forEach(a=>a.sort((p,q)=>p.y-q.y||Math.random()-.5));
+ return st;
+}
+
+/* ---------- 3D ---------- */
+const T=window.THREE,stage=$('#stage'),screenEl=$('#screen');
+let ok3d=!!T,renderer,scene,cam,siteG,house=null,kiki,crane,jib,parts=[],snowPts=null,hemi,dirL,cells=[],animating=[];
+const BOX=T?new T.BoxGeometry(1,1,1):null;
+if(ok3d){try{renderer=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){ok3d=false}}
+if(!ok3d)stage.innerHTML='<div class="err">Peranti ini tidak menyokong grafik 3D, tetapi soalan masih boleh dijawab di bawah.</div>';
+else{
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;
+ stage.appendChild(renderer.domElement);
+ scene=new T.Scene();cam=new T.PerspectiveCamera(42,16/10,.1,120);
+ hemi=new T.HemisphereLight(0xffffff,0x665577,.8);scene.add(hemi);
+ dirL=new T.DirectionalLight(0xffffff,.8);dirL.position.set(6,12,8);dirL.castShadow=true;dirL.shadow.mapSize.set(2048,2048);
+ Object.assign(dirL.shadow.camera,{left:-9,right:9,top:9,bottom:-9,far:50});scene.add(dirL);
+ const rs=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+ new ResizeObserver(rs).observe(stage);rs();
+}
+function vox(cs,mat){
+ mat=mat||new T.MeshLambertMaterial({color:0xffffff});
+ const m=new T.InstancedMesh(BOX,mat,Math.max(1,cs.length)),o=new T.Object3D(),col=new T.Color();
+ cs.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.sx||p.s,p.sy||p.s,p.sz||p.s);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,col.set(p.c))});
+ m.castShadow=true;m.receiveShadow=true;return m;
+}
+function spriteCells(map,pal,v,ox=0,oy=0,oz=0){
+ const out=[],h=map.length,w=map[0].length;
+ map.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='.')return;for(let d=0;d<3;d++)out.push({x:ox+(c-(w-1)/2)*v,y:oy+(h-1-r)*v+v/2,z:oz+(d-1)*v,c:pal[ch],s:v})}));
+ return out;
+}
+function disposeGroup(g){if(!g)return;scene.remove(g);g.traverse(n=>{if(n.material){if(n.material.map)n.material.map.dispose();n.material.dispose()}if(n.geometry&&n.geometry!==BOX&&n.geometry!==pgeo)n.geometry.dispose()})}
+function buildSite(w){
+ if(!ok3d)return;
+ disposeGroup(siteG);snowPts=null;siteG=new T.Group();const c=[];
+ for(let x=-8;x<=8;x++)for(let z=-7;z<=7;z++)c.push({x:x*.8,y:-.5,z:z*.8,s:.8,sy:.4,c:w.ground[(x+z)&1]});
+ if(w.scene==='forest')[[-7,-5],[-6,4],[6.5,-5.5],[-7.5,0],[7,5.5]].forEach(([x,z],i)=>tree(c,x,z,i,'#2f9e44','#40c057'));
+ if(w.scene==='beach'){for(let x=-14;x<=14;x+=2)c.push({x,y:-.75,z:-9,s:2,sy:.3,sz:6,c:(x/2)&1?'#3bc9db':'#22b8cf'});
+  [[-7,-4],[7,-4.5],[-7.2,4.5]].forEach(([x,z])=>{for(let y=0;y<5;y++)c.push({x:x+y*.08,y:-.2+y*.45,z,s:.3,sy:.45,c:'#a47148'});[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>c.push({x:x+.4+a*.5,y:2.1,z:z+b*.5,s:.4,sx:a?.9:.4,sz:b?.9:.4,sy:.18,c:'#2f9e44'}))})}
+ if(w.scene==='hill')[[-12,-12,7,'#a86b55'],[0,-15,9,'#c78a6a'],[12,-12,6,'#a86b55']].forEach(([x,z,h,col])=>{for(let k=0;k<4;k++)c.push({x,y:k*h/4,z,s:1,sx:h*1.4-k*2.4,sy:h/4,sz:6,c:k===3?'#fff':col})});
+ if(w.scene==='snow')[[-7,-5],[-6.5,4],[6.5,-5.5],[7,5.5]].forEach(([x,z],i)=>pine(c,x,z));
+ if(w.scene==='city')for(let i=0;i<9;i++){const x=-14+i*3.5,h=4+(i*5)%6;c.push({x,y:h/2-.3,z:-13,s:1,sx:3,sy:h,sz:3,c:i%2?'#3b2b5c':'#2f2250'});for(let y=1;y<h-.5;y+=.9)for(const dx of[-.7,.7])c.push({x:x+dx,y,z:-11.45,s:.4,sz:.05,c:(i+y)%3<1?'#3a2a50':'#ffd43b'})}
+ // kren
+ for(let y=0;y<14;y++)c.push({x:-6.2,y:y*.5,z:-5.6,s:.5,c:y%2?'#ffd23f':'#f59f00'});
+ siteG.add(vox(c));
+ jib=new T.Group();jib.position.set(-6.2,7.2,-5.6);
+ const jc=[];for(let i=-3;i<=14;i++)jc.push({x:i*.5,y:0,z:0,s:.4,c:i%2?'#ffd23f':'#f59f00'});jc.push({x:-1.2,y:-.1,z:0,s:.8,c:'#495057'});
+ for(let y=1;y<8;y++)jc.push({x:5.5,y:-y*.4,z:0,s:.06,sy:.4,c:'#212529'});jc.push({x:5.5,y:-3.3,z:0,s:.4,sy:.3,c:'#c92a2a'});
+ jib.add(vox(jc));siteG.add(jib);
+ if(w.snow){const n=260,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*24;pos[i*3+1]=Math.random()*12;pos[i*3+2]=(Math.random()-.5)*20}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));snowPts=new T.Points(g,new T.PointsMaterial({color:0xffffff,size:.08}));siteG.add(snowPts)}
+ scene.add(siteG);
+ hemi.intensity=w.night?.55:.8;dirL.intensity=w.night?.55:.8;
+ screenEl.style.background=`linear-gradient(${w.sky[0]},${w.sky[1]} 45%,${w.sky[2]} 62%)`;
+}
+function tree(c,x,z,i,a,b){for(let y=0;y<3;y++)c.push({x,y:y*.4-.1,z,s:.35,sy:.4,c:'#7a4a24'});for(let p=-1;p<=1;p++)for(let q=-1;q<=1;q++)c.push({x:x+p*.4,y:1.3,z:z+q*.4,s:.42,c:(p+q+i)&1?a:b});c.push({x,y:1.7,z,s:.42,c:b})}
+function pine(c,x,z){c.push({x,y:.1,z,s:.3,sy:.6,c:'#6d4320'});[[1.4,.5],[1,.95],[.6,1.35]].forEach(([s,y])=>c.push({x,y,z,s,sy:.45,c:'#2f7d4a'}));c.push({x,y:1.65,z,s:.35,sy:.25,c:'#fff'})}
+function buildHouse(){
+ if(!ok3d)return;
+ if(house)disposeGroup(house);animating=[];
+ const st=design(WALLS[S.wall][0],ROOFS[S.roof][0]);cells=[];
+ st.forEach((a,k)=>a.forEach(p=>cells.push(Object.assign(p,{k,t0:-1}))));
+ house=vox(cells);const o=new T.Object3D();o.scale.set(0,0,0);o.updateMatrix();
+ cells.forEach((p,i)=>{p.i=i;house.setMatrixAt(i,o.matrix)});house.instanceMatrix.needsUpdate=true;
+ house.position.set(-.6,0,0);scene.add(house);
+}
+function showFull(){if(!ok3d)return;buildHouse();const o=new T.Object3D();cells.forEach(p=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.sx,p.sy,p.sz);o.updateMatrix();house.setMatrixAt(p.i,o.matrix)});house.instanceMatrix.needsUpdate=true}
+function revealStage(k,now){
+ if(!ok3d)return;
+ const list=cells.filter(p=>p.k===k),gap=Math.min(.012,1.2/list.length);
+ list.forEach((p,j)=>{p.t0=now/1000+j*gap;animating.push(p)});
+}
+if(ok3d){
+ kiki=new T.Group();kiki.add(vox(spriteCells(CAT,BASE,.08).concat(spriteCells(HAT,BASE,.085,0,.82,0))));
+ kiki.position.set(2.8,-.3,5.2);scene.add(kiki);
+}
+const pgeo=T?new T.BoxGeometry(.1,.1,.1):null;
+function burst(at,cols,n=24){if(!ok3d)return;for(let i=0;i<(reduce?8:n);i++){const m=new T.Mesh(pgeo,new T.MeshBasicMaterial({color:cols[i%cols.length]}));
+ m.position.copy(at);m.userData={vx:(Math.random()-.5)*.12,vy:Math.random()*.14+.05,vz:(Math.random()-.5)*.12,l:R(40,70)};scene.add(m);parts.push(m)}}
+const fts=[];
+function say(s,at,c){if(!ok3d)return;const el=document.createElement('div');el.className='ft';el.textContent=s;el.style.color=c;$('#fts').appendChild(el);fts.push({el,p:at.clone(),l:80})}
+const V=(x,y,z)=>T?new T.Vector3(x,y,z):null;
+
+/* ---------- gelung ---------- */
+let last=performance.now(),hop=0,spin=0;
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;const t=now*.001;
+ if(ok3d){
+  if(animating.length){const o=new T.Object3D();
+   animating=animating.filter(p=>{const k=(t-p.t0)/.4;if(k<0)return true;const e=Math.min(1,k),ease=1-(1-e)**3;
+    o.position.set(p.x,p.y+(1-ease)*3,p.z);const s=Math.min(1,e*1.6);o.scale.set(p.sx*s,p.sy*s,p.sz*s);o.updateMatrix();house.setMatrixAt(p.i,o.matrix);return e<1});
+   house.instanceMatrix.needsUpdate=true}
+  if(jib)jib.rotation.y=Math.sin(t*.4)*1.2+.6;
+  if(hop>0)hop=Math.max(0,hop-dt*2);
+  kiki.position.y=-.3+Math.abs(Math.sin(hop*Math.PI*2))*.5;kiki.rotation.y=Math.sin(t*1.3)*.3;
+  if(snowPts){const p=snowPts.geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-.02;if(y<-.3)y=12;p.setY(i,y)}p.needsUpdate=true}
+  parts=parts.filter(m=>{const u=m.userData;m.position.x+=u.vx;m.position.y+=u.vy;m.position.z+=u.vz;u.vy-=.005;m.rotation.x+=.2;
+   if(--u.l>0)return true;scene.remove(m);m.material.dispose();return false});
+  if(S.state==='done')spin+=dt*.35;
+  const a=S.state==='done'?spin:S.view==='map'?t*.2:Math.sin(t*.25)*.5;
+  const rad=S.state==='done'?12:13.5,hgt=S.state==='done'?6.5:7.5;
+  cam.position.set(Math.sin(a)*rad,hgt,Math.cos(a)*rad);cam.lookAt(0,1.6,0);renderer.render(scene,cam);
+  for(let i=fts.length-1;i>=0;i--){const f=fts[i];f.p.y+=.012;const p=f.p.clone().project(cam);
+   f.el.style.left=((p.x+1)/2*100)+'%';f.el.style.top=((1-p.y)/2*100)+'%';f.el.style.opacity=Math.min(1,f.l/20);
+   if(--f.l<=0){f.el.remove();fts.splice(i,1)}}
+ }
+ requestAnimationFrame(loop);
+}
+
+/* ---------- aliran ---------- */
+const msgEl=$('#msg'),over=$('#over');
+function hud(){$('#lvl').textContent=S.stage+'/12';$('#built').textContent=built;$('#pbar').style.width=(100*S.stage/12)+'%'}
+function renderMap(){
+ $('#worlds').innerHTML=WORLDS.map((w,i)=>{const n=best[i]||0;
+  return `<button class="world" data-w="${i}" style="--c:${w.c}"><canvas width="18" height="18" data-m="${i}"></canvas><div><b>${w.name}</b><span>${w.topic}</span><div class="stars">${'★'.repeat(n)}${'☆'.repeat(3-n)}</div></div></button>`}).join('');
+ document.querySelectorAll('canvas[data-m]').forEach((c,i)=>{const x=c.getContext('2d'),r=ROOFS[i][0],wl=WALLS[i][0];
+  x.fillStyle=r;for(let k=0;k<4;k++)x.fillRect(2+k,6-k,14-2*k,1);x.fillStyle=wl;x.fillRect(3,7,12,8);x.fillStyle='#4dabf7';x.fillRect(4,8,3,2);x.fillRect(11,8,3,2);x.fillRect(4,12,3,2);x.fillStyle='#8b5a2b';x.fillRect(9,11,2,4);x.fillStyle='#2a1a36';x.fillRect(1,15,16,1)});
+}
+function swatches(){
+ $('#swW').innerHTML=WALLS.map(([c,n],i)=>`<button class="sw${i===S.wall?' on':''}" data-t="w" data-i="${i}" style="--s:${c}" aria-label="Dinding ${n}">${n.split(' ')[0]}</button>`).join('');
+ $('#swR').innerHTML=ROOFS.map(([c,n],i)=>`<button class="sw${i===S.roof?' on':''}" data-t="r" data-i="${i}" style="--s:${c};color:#fff" aria-label="Bumbung ${n}">${n}</button>`).join('');
+}
+function setView(v){S.view=v;$('#map').hidden=v!=='map';$('#game').hidden=v!=='game';$('#hud').hidden=v!=='game';over.hidden=true}
+function startWorld(i){
+ S.wi=i;S.w=WORLDS[i];S.stage=0;S.mist=0;S.n=0;S.state='pick';spin=0;
+ buildSite(S.w);showFull();$('#wname').textContent=S.w.name.toUpperCase();
+ $('#pick').hidden=false;$('#play').hidden=true;swatches();setView('game');hud();
+ screenEl.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+}
+function begin(){S.state='run';$('#pick').hidden=true;$('#play').hidden=false;buildHouse();next()}
+function next(){
+ S.q=gen(S.w.op,S.n);S.n++;S.busy=false;
+ $('#stgName').textContent=`PERINGKAT ${S.stage+1}: ${STAGES[S.stage].toUpperCase()}`;
+ $('#stgNext').textContent=S.stage<11?'':'TERAKHIR!';
+ $('#qtext').textContent=S.q.text;$('#eq').textContent=S.q.eq;
+ $('#ans').innerHTML=S.q.opts.map(v=>`<button class="px" data-v="${v}">${v}</button>`).join('');
+ msgEl.textContent='';msgEl.className='msg';
+}
+let tries=0;
+function answer(btn){
+ if(S.busy||!btn||btn.disabled||S.state!=='run')return;
+ const v=+btn.dataset.v;
+ if(v===S.q.ans){S.busy=true;tries=0;sfx.ok();setTimeout(sfx.build,150);btn.classList.add('ok');$('#ans').querySelectorAll('button').forEach(b=>b.disabled=b!==btn);
+  msgEl.textContent=`Betul! ${STAGES[S.stage]} sedang dibina...`;msgEl.className='msg good';
+  revealStage(S.stage,performance.now());hop=1;say(STAGES[S.stage]+'!',V(0,4.5,0),'#ffd23f');
+  S.stage++;hud();
+  if(S.stage>=12)return setTimeout(done,1700);
+  setTimeout(next,1500);
+ }else{S.mist++;tries++;sfx.bad();btn.disabled=true;
+  const tip={'+':'Tambah puluh dulu, kemudian sa.','−':'Tolak puluh dulu, kemudian sa. Atau kira naik dari nombor kecil.','×':'Kira lompat ikut sifir.','÷':'Fikir: nombor berapa darab pembahagi jadi jumlah?'}[S.q.op];
+  msgEl.textContent=tries>=2?`Jawapannya ${S.q.ans}. ${S.q.hint}`:`Hampir! Petua: ${tip}`;msgEl.className='msg bad';
+ }
+}
+function done(){
+ S.state='done';built++;try{localStorage.setItem('pb-built',built)}catch(e){}hud();sfx.win();
+ for(let i=0;i<8;i++)setTimeout(()=>burst(V(R(-5,5),5+Math.random()*3,R(-3,3)),['#ffd23f','#ff8787','#74c0fc','#8ce99a','#da77f2','#fff'],30),i*250);
+ const st=S.mist<=1?3:S.mist<=4?2:1;
+ if(st>(best[S.wi]||0)){best[S.wi]=st;try{localStorage.setItem('pb-stars',JSON.stringify(best))}catch(e){}}
+ $('#play').hidden=true;
+ const nx=S.wi<WORLDS.length-1?`<button class="px" data-act="next" style="--c:#8ce99a">Tapak seterusnya →</button>`:'';
+ setTimeout(()=>{over.innerHTML=`<h2>Banglo siap!</h2><div class="big-stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>
+  <p>Hebat, Kiki dan kamu bina banglo di ${S.w.name}! Salah: ${S.mist} kali.</p>
+  <div class="row"><button class="px" data-act="look" style="--c:#ffd8a8">Lihat banglo</button><button class="px" data-act="again">Bina lagi</button>${nx}<button class="px" data-act="map" style="--c:#e5dbff">Peta</button></div>`;over.hidden=false},2600);
+}
+function toMap(){S.state='idle';renderMap();setView('map');showFull()}
+
+$('#worlds').addEventListener('click',e=>{const b=e.target.closest('.world');if(b){sfx.tap();startWorld(+b.dataset.w)}});
+$('#pick').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;sfx.tap();if(b.dataset.t==='w')S.wall=+b.dataset.i;else S.roof=+b.dataset.i;swatches();
+showFull()});
+$('#go').addEventListener('click',()=>{sfx.tap();begin()});
+$('#ans').addEventListener('click',e=>answer(e.target.closest('button')));
+over.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.act;if(!a)return;sfx.tap();
+ if(a==='look'){over.hidden=true;$('#play').hidden=false;$('#qtext').textContent='Banglo kamu sudah siap! Tekan "Bina lagi" atau "Peta" bila mahu main lagi.';$('#eq').textContent='';
+  $('#ans').innerHTML=`<button class="px" data-act2="again">Bina lagi</button><button class="px" data-act2="map" style="--c:#e5dbff">Peta</button>`;msgEl.textContent='';return}
+ if(a==='again')startWorld(S.wi);else if(a==='next')startWorld(S.wi+1);else toMap()});
+$('#ans').addEventListener('click',e=>{const b=e.target.closest('[data-act2]');if(!b)return;sfx.tap();if(b.dataset.act2==='again')startWorld(S.wi);else toMap()});
+$('#back').addEventListener('click',()=>{sfx.tap();toMap()});
+$('#snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent='Bunyi: '+(sound?'ON':'OFF');sfx.tap()});
+addEventListener('keydown',e=>{if(S.view==='game'&&S.state==='run'&&/^[1-4]$/.test(e.key))answer($('#ans').children[+e.key-1])});
+
+buildSite(S.w);renderMap();setView('map');hud();requestAnimationFrame(loop);
+// pratonton di peta: banglo siap
+showFull();
+}
+</script>
+</body>
+</html>
