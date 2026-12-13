@@ -1,5 +1,5 @@
 // Service worker Kiki Matematik: simpan fail supaya boleh dimain tanpa internet
-const CACHE='kiki-v9';
+const CACHE='kiki-v10';
 const FILES=["./", "./banglo.html", "./tikar.html", "./banjir.html", "./index.html", "./kejar.html", "./lawan.html", "./misteri.html", "./perang.html", "./polis.html", "./rumah.html", "./siasat.html", "./siber.html", "./silat.html", "./tebang.html", "./teka.html", "./tembak.html", "./terbang.html", "./manifest.json", "./icon.png", "./icon-192.png", "./icon-512.png", "./icon-maskable.png", "./kiki3d.js", "./kiki3d.css"];
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(async c=>{await c.addAll(FILES);for(const u of CDN){try{const r=await fetch(u,{mode:'no-cors'});await c.put(u,r)}catch(_){}}}).then(()=>self.skipWaiting()))});
