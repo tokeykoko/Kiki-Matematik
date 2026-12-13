@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#241a4f">
+<title>Dapur Nenek 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kiki3d.css">
+</head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="kiki3d.js"></script>
+<script src="kiki3d-plus.js"></script>
+<script>
+{
+const {R,rnd,pick,T,M,SP,std}=K3;
+const W=[
+ {name:'Sukat Air',topic:'Isi padu dalam ml',ico:'ml',cap:1000,types:['pour','pour','readJ'],c1:'#d0ebff',c2:'#74c0fc',sky:['#5fb8f5','#a5dcff','#e3f5ff'],fog:0xe9f2ff},
+ {name:'Liter Nenek',topic:'Liter dan mililiter',ico:'ℓ',cap:2000,types:['pour','conv','readJ'],c1:'#c5f6fa',c2:'#3bc9db',sky:['#3bc9db','#99e9f2','#e3fafc'],fog:0xe3fafc},
+ {name:'Timbang Gram',topic:'Jisim dalam gram',ico:'g',scap:1000,types:['weigh','weigh','readS'],c1:'#fff3bf',c2:'#ffd43b',sky:['#ff8a65','#ffb98a','#ffe3b8'],fog:0xfff0e0},
+ {name:'Kilogram',topic:'Kilogram dan gram',ico:'kg',scap:5000,types:['weigh','convK','readS'],c1:'#ffe3e3',c2:'#ff8787',sky:['#f783ac','#ffb3c6','#ffe3ec'],fog:0xfff0f5},
+ {name:'Kenduri Nenek',topic:'Baca alat sukat',ico:'★',cap:1000,scap:1000,types:['readJ','readS','conv','convK'],c1:'#e5dbff',c2:'#b197fc',sky:['#0b0618','#1d1236','#3a2459'],fog:0x2a1e4a,night:1}
+];
+const LIQ=[['air',0x4dabf7,.7],['santan',0xffe3a8,.95],['air oren',0xffa94d,.85],['air sirap',0xff6b8a,.8],['air teh',0xc77d3a,.85]];
+const SOL=[['tepung','kuih bahulu'],['gula','kek'],['beras','nasi lemak'],['kentang','kari'],['bawang','sambal']];
+const KUIH=['kuih seri muka','bubur kacang','agar-agar','air bandung','kuih lapis','pengat pisang'];
+const fV=ml=>ml<1000?`${ml} ml`:`${Math.floor(ml/1000)} ℓ`+(ml%1000?` ${ml%1000} ml`:'');
+const fM=g=>g<1000?`${g} g`:`${Math.floor(g/1000)} kg`+(g%1000?` ${g%1000} g`:'');
+let sc=null,jug=null,water=null,marks=null,scale=null,needle=null,dial=null,pan=null,kettle=null,stream=null,nenek=null,kiki=null,hop=0;
+const st={lvl:0,shown:0,w:0,wshown:0,cap:1000,scap:1000,pour:0,wts:[]};
+function markTex(cap){const c=document.createElement('canvas');c.width=256;c.height=512;const x=c.getContext('2d');const step=100,n=cap/step;x.strokeStyle='#1e1633';x.fillStyle='#1e1633';x.textAlign='left';x.textBaseline='middle';
+ for(let i=1;i<=n;i++){const y=512-i/n*500;const big=(i*step)%(cap>1000?500:200)===0;x.lineWidth=big?6:3;x.beginPath();x.moveTo(0,y);x.lineTo(big?90:50,y);x.stroke();if(big){x.font="800 58px 'Baloo 2',sans-serif";x.fillText(i*step>=1000&&(i*step)%1000===0?`${i*step/1000} ℓ`:`${i*step}`,100,y+2)}}
+ return new T.CanvasTexture(c)}
+function dialTex(cap){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#fff8ec';x.beginPath();x.arc(256,256,248,0,7);x.fill();x.lineWidth=12;x.strokeStyle='#3a2470';x.stroke();
+ const n=cap/100;for(let i=0;i<=n;i++){const a=-.75*Math.PI+1.5*Math.PI*i/n,big=cap>1000?i%10===0:i%2===0,mid=cap>1000&&i%5===0;x.lineWidth=big?7:mid?5:3;x.strokeStyle='#3a2470';const r1=big?180:mid?196:206;x.beginPath();x.moveTo(256+Math.sin(a)*r1,256-Math.cos(a)*r1);x.lineTo(256+Math.sin(a)*228,256-Math.cos(a)*228);x.stroke();
+  if(big){x.fillStyle='#3a2470';x.font="800 40px 'Baloo 2',sans-serif";x.textAlign='center';x.textBaseline='middle';const v=i*100;x.fillText(cap>1000?`${v/1000}`:`${v}`,256+Math.sin(a)*140,258-Math.cos(a)*140)}}
+ x.fillStyle='#c92a2a';x.font="800 34px 'Nunito',sans-serif";x.textAlign='center';x.fillText(cap>1000?'kg':'gram',256,380);return new T.CanvasTexture(c)}
+function setCap(cap){st.cap=cap;if(marks){marks.material.map.dispose();marks.material.map=markTex(cap);marks.material.needsUpdate=true}}
+function setScap(cap){st.scap=cap;if(dial){dial.material.map.dispose();dial.material.map=dialTex(cap);dial.material.needsUpdate=true}}
+function tool(kind){jug.visible=kind==='jug';kettle.visible=kind==='jug';scale.visible=kind==='scale'}
+function setLiquid(col,op){water.material.color.setHex(col);water.material.opacity=op;stream.material.color.setHex(col)}
+const WT={100:[.13,.12,0xadb5bd],200:[.16,.15,0x868e96],500:[.2,.22,0x495057],1000:[0,0,0xfff3bf]};
+function addWt(v){const k=new T.Group();let h;if(v===1000){M(new T.BoxGeometry(.5,.36,.32),std(0xfff3bf,{roughness:.9}),0,.18,0,k);const lb=new T.Mesh(new T.PlaneGeometry(.42,.24),new T.MeshBasicMaterial({map:K3.badge('1 kg',{w:256,h:150,fs:70,bg:'#ffffff',ring:'#c92a2a',fg:'#c92a2a'}),transparent:true}));lb.position.set(0,.19,.165);k.add(lb);h=.36}
+ else{const [r,hh,c]=WT[v];M(new T.CylinderGeometry(r,r,hh,28),std(c,{metalness:.7,roughness:.3}),0,hh/2,0,k);M(new T.CylinderGeometry(r*.35,r*.35,.06,16),std(c,{metalness:.7}),0,hh+.03,0,k);const lb=K3.sign(v+' g',{w:256,h:120,fs:60,bg:'#ffffff'},.36);lb.position.set(0,hh+.22,0);k.add(lb);h=hh}
+ const n=st.wts.length,px=[-.25,.25,0,-.25,.25,0][n%6],pz=[.1,.1,-.18,-.2,-.2,.15][n%6],py=Math.floor(n/6)*.4;k.position.set(px,py+1.2,pz);k.userData={v,y:py,vy:0};pan.add(k);st.wts.push(k);st.w+=v;K3.sfx.hit()}
+function clrWts(){st.wts.forEach(k=>K3.dispose(k));st.wts=[];st.w=0}
+function build(w){const g=new T.Group();
+ const tile=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle=w.night?'#c9b6e4':'#e3fafc';x.fillRect(0,0,128,128);x.strokeStyle=w.night?'#a58fd0':'#99e9f2';x.lineWidth=4;x.strokeRect(0,0,64,64);x.strokeRect(64,0,64,64);x.strokeRect(0,64,64,64);x.strokeRect(64,64,64,64);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(8,4);return t})();
+ const wall=new T.Mesh(new T.PlaneGeometry(12,6),new T.MeshStandardMaterial({map:tile,roughness:.7}));wall.position.set(0,3,-1.4);wall.receiveShadow=true;g.add(wall);
+ M(new T.BoxGeometry(12,.1,8),std(0xc8875a,{roughness:.8}),0,-.05,2,g);
+ M(new T.BoxGeometry(6.4,1,1.4),std(0xffffff,{roughness:.6}),0,.5,-.65,g);M(new T.BoxGeometry(6.6,.1,1.6),std(0x8b5a2b,{roughness:.5}),0,1.05,-.6,g);
+ for(let i=0;i<4;i++)M(new T.BoxGeometry(.06,.6,.02),std(0xced4da),-2.4+i*1.6,.55,.06,g);
+ const win=new T.Group();win.position.set(-2.4,3,-1.38);g.add(win);M(new T.BoxGeometry(1.6,1.2,.05),std(w.night?0x1d1236:0xa5d8ff,{emissive:w.night?0x1d1236:0x335577}),0,0,0,win);M(new T.BoxGeometry(1.7,.08,.1),std(0xffffff),0,0,.03,win);M(new T.BoxGeometry(.08,1.3,.1),std(0xffffff),0,0,.03,win);
+ for(const [x,y] of[[2.4,3.4],[2.4,2.6]]){M(new T.BoxGeometry(1.8,.06,.35),std(0x8b5a2b),x,y,-1.22,g);for(let i=0;i<4;i++)M(new T.CylinderGeometry(.1,.1,.26,16),std([0xffd43b,0xff8787,0x8ce99a,0xb197fc][i],{transparent:true,opacity:.85}),x-.6+i*.4,y+.16,-1.22,g)}
+ M(new T.BoxGeometry(1,.1,.8),std(0x343a40),2.4,1.15,-.7,g);M(new T.CylinderGeometry(.35,.3,.4,24),std(0x868e96,{metalness:.6,roughness:.3}),2.4,1.4,-.7,g);g.userData.steam=1;
+ setCap(w.cap||1000);setScap(w.scap||1000);return g}
+K3.game({key:'dn3-stars',title:'Dapur Nenek',sub:'Darjah 2 · Ukuran: isi padu (ml, ℓ) dan jisim (g, kg)',aria:'Dapur 3D dengan jag sukat dan penimbang',worlds:W,fov:40,
+ how:['<b>Cara main:</b> Tolong Nenek memasak ikut resipi.','Jag: tekan butang tuang, lihat <b>garisan sukatan</b> pada jag, kemudian tekan <b>Siap!</b>','Penimbang: letak pemberat, lihat <b>jarum</b> penimbang. Ada juga soalan baca alat sukat dan tukar unit.'],
+ winTitle:'Masakan siap!',winText:S=>`Nenek gembira. Sedapnya masakan di ${S.w.name}!`,
+ build,
+ init(G){sc=G.scene;
+  jug=new T.Group();jug.position.set(-.3,1.1,-.45);sc.add(jug);M(new T.CylinderGeometry(.48,.44,1.55,40,1,true),std(0xe7f5ff,{transparent:true,opacity:.28,roughness:.05,side:T.DoubleSide}),0,.78,0,jug).castShadow=false;M(new T.CylinderGeometry(.44,.44,.04,40),std(0xe7f5ff,{transparent:true,opacity:.4}),0,.02,0,jug);
+  const hd=M(new T.TorusGeometry(.28,.05,10,24,Math.PI),std(0xe7f5ff,{transparent:true,opacity:.5}),.5,.85,0,jug);hd.rotation.z=-Math.PI/2;
+  water=new T.Mesh(new T.CylinderGeometry(.43,.43,1,40),new T.MeshStandardMaterial({color:0x4dabf7,transparent:true,opacity:.7,roughness:.1}));water.position.y=.04;jug.add(water);
+  marks=new T.Mesh(new T.PlaneGeometry(.62,1.0),new T.MeshBasicMaterial({map:markTex(1000),transparent:true,depthWrite:false}));marks.position.set(-.08,.79,.49);marks.scale.set(1,1.5,1);jug.add(marks);
+  kettle=new T.Group();kettle.position.set(.2,2.6,-.45);sc.add(kettle);M(SP(.3,24,16),std(0xff8787,{roughness:.3}),0,0,0,kettle,1,.85,1);const sp=M(new T.CylinderGeometry(.04,.08,.45,12),std(0xff8787),-.32,.08,0,kettle);sp.rotation.z=Math.PI/2.6;M(new T.CylinderGeometry(.12,.12,.08,16),std(0xe03131),0,.25,0,kettle);
+  stream=new T.Mesh(new T.CylinderGeometry(.03,.03,1,10),new T.MeshStandardMaterial({color:0x4dabf7,transparent:true,opacity:.75}));stream.visible=false;sc.add(stream);
+  scale=new T.Group();scale.position.set(-.1,1.1,-.5);sc.add(scale);M(new T.BoxGeometry(1.3,.9,.8),std(0xe03131,{roughness:.4}),0,.45,0,scale);
+  dial=new T.Mesh(new T.CircleGeometry(.4,48),new T.MeshStandardMaterial({map:dialTex(1000),roughness:.5}));dial.position.set(0,.47,.41);scale.add(dial);
+  needle=new T.Group();needle.position.set(0,.47,.43);scale.add(needle);M(new T.BoxGeometry(.03,.33,.01),std(0xc92a2a),0,.15,0,needle);M(SP(.04),std(0x212529),0,0,.01,needle);
+  pan=new T.Group();pan.position.set(0,.95,0);scale.add(pan);M(new T.CylinderGeometry(.62,.55,.08,40),std(0xced4da,{metalness:.7,roughness:.25}),0,0,0,pan);M(new T.CylinderGeometry(.06,.06,.1,12),std(0x868e96),0,-.05,0,pan);
+  nenek=K3.kiki({fur:0xe9ecef,shirt:0x2b8a3e,hat:'hood',glasses:1});nenek.g.position.set(-2.05,0,.35);nenek.g.rotation.y=.45;sc.add(nenek.g);
+  kiki=K3.kiki({shirt:0xffc94a,vest:0xffffff});kiki.g.position.set(1.95,0,.4);kiki.g.rotation.y=-.45;kiki.g.scale.setScalar(.9);sc.add(kiki.g);tool('jug')},
+ start(S){st.lvl=0;clrWts();tool(S.w.cap?'jug':'scale');setCap(S.w.cap||1000);setScap(S.w.scap||1000)},
+ next(S,api){const w=S.w,type=pick(w.types),q={type};S.q=q;clrWts();st.lvl=0;
+  if(type==='pour'||type==='readJ'){tool('jug');const cap=w.cap||1000;setCap(cap);const L=pick(LIQ);setLiquid(L[1],L[2]);const v=R(1,cap/100)*100;q.ans=v;const k=pick(KUIH);
+   if(type==='pour'){q.tip='Lihat garisan pada jag. Setiap garisan kecil = 100 ml.';q.reveal=`Perlu ${fV(v)}: air mesti sampai garisan ${v>=1000&&v%1000===0?fV(v):v}.`;
+    api.ask(`Resipi ${S.n+1}: sukat ${L[0]}`,`Nenek buat <b>${k}</b>. Perlu <b>${fV(v)}</b> ${L[0]}. Tuang sampai garisan yang betul.`,fV(v));
+    api.ctl(`<div class="live" id="live">Lihat garisan pada jag<small>Garisan kecil = 100 ml</small></div><div class="tools">${cap>1000?'<button class="btn c3" data-a="p500">Tuang 500 ml</button>':''}<button class="btn c2" data-a="p100">Tuang 100 ml</button><button class="btn c4" data-a="p-100">Buang 100 ml</button></div><div class="tools"><button class="btn clr" data-a="empty">Kosongkan</button><button class="btn go" data-a="ok">Siap!</button></div>`)}
+   else{st.lvl=v;q.tip='Lihat paras atas air dan garisan yang sama tinggi.';q.reveal=`Air sampai garisan ${fV(v)}.`;api.ask(`Resipi ${S.n+1}: baca jag`,`Berapa banyak ${L[0]} di dalam jag Nenek?`,'');api.choices(K3.opts(v,[100,-100,200,-200],4,100,cap),fV)}}
+  else if(type==='weigh'||type==='readS'){tool('scale');const cap=w.scap||1000;setScap(cap);const s=pick(SOL);const v=cap>1000?R(5,48)*100:R(1,10)*100;q.ans=v;
+   if(type==='weigh'){q.tip=cap>1000?'Nombor besar pada penimbang ialah kg. Setiap garisan kecil = 100 g.':'Setiap garisan kecil = 100 g.';q.reveal=`Jarum mesti tunjuk ${fM(v)}.`;
+    api.ask(`Resipi ${S.n+1}: timbang ${s[0]}`,`Nenek buat <b>${s[1]}</b>. Perlu <b>${fM(v)}</b> ${s[0]}. Letak pemberat sampai jarum tunjuk ${fM(v)}.`,fM(v));
+    const ws=cap>1000?[1000,500,100]:[500,200,100];api.ctl(`<div class="live" id="live">Lihat jarum penimbang<small>Garisan kecil = 100 g</small></div><div class="tools">${ws.map((x,i)=>`<button class="btn ${['c3','c2','go'][i]}" data-a="w${x}">+ ${fM(x)}</button>`).join('')}</div><div class="tools"><button class="btn clr" data-a="wclr">Angkat semua</button><button class="btn go" data-a="ok">Siap!</button></div>`)}
+   else{let left=v;for(const x of cap>1000?[1000,500,100]:[500,200,100])while(left>=x){addWt(x);left-=x}q.tip='Lihat nombor yang paling dekat dengan jarum.';q.reveal=`Jarum tunjuk ${fM(v)}.`;
+    api.ask(`Resipi ${S.n+1}: baca penimbang`,`Berapakah jisim ${s[0]} di atas penimbang?`,'');api.choices(K3.opts(v,[100,-100,200,-200,1000],4,100,cap),fM)}}
+  else{const kg=type==='convK',a=kg?R(1,4):1,b=R(0,9)*100,v=a*1000+b;q.ans=v;q.tip=kg?'1 kg = 1000 g.':'1 ℓ = 1000 ml.';const u1=kg?'kg':'ℓ',u2=kg?'g':'ml';q.reveal=`${a} ${u1} = ${a*1000} ${u2}, tambah ${b} ${u2} = ${v} ${u2}.`;
+   if(kg){tool('scale');setScap(5000);let left=v;for(const x of[1000,500,100])while(left>=x){addWt(x);left-=x}}else{tool('jug');setCap(2000);st.lvl=Math.min(v,2000)}
+   api.ask(`Resipi ${S.n+1}: tukar unit`,`Nenek ada <b>${a} ${u1}${b?` ${b} ${u2}`:''}</b>. Berapa ${u2} semuanya?`,`${a} ${u1}${b?` ${b} ${u2}`:''} = ? ${u2}`);
+   const s=new Set([v,a*100+b,a+b,a*1000+b*10,(a+1)*1000+b].filter(x=>x>0));api.choices(K3.shuffle([...s].slice(0,4)).sort(()=>0),x=>`${x} ${u2}`)}},
+ ctl(a,b,S,api){const q=S.q;
+  if(a[0]==='p'&&a!=='p'){const d=+a.slice(1);const nv=st.lvl+d;if(nv<0)return;if(nv>st.cap){api.msg('Jag sudah penuh!','bad');return}st.lvl=nv;if(d>0){st.pour=.7;K3.sfx.whoosh()}else K3.tone(300,.1,0,'triangle',.05);api.msg('','');return}
+  if(a==='empty'){st.lvl=0;K3.sfx.whoosh();return}
+  if(a[0]==='w'&&a!=='wclr'){const v=+a.slice(1);if(st.w+v>st.scap){api.msg('Terlalu berat untuk penimbang ini!','bad');return}addWt(v);api.msg('','');return}
+  if(a==='wclr'){clrWts();K3.sfx.tap();return}
+  if(a==='ok'){const cur=q.type==='pour'?st.lvl:st.w,f=q.type==='pour'?fV:fM;if(!cur){api.msg(q.type==='pour'?'Tuang dahulu.':'Letak pemberat dahulu.','bad');return}
+   if(cur===q.ans){api.lock(null);hop=1;K3.sfx.chime();api.ok(`Betul! Tepat ${f(q.ans)}.`,'Sedap!',K3.V(0,3,0))}else api.bad(cur>q.ans?`Terlebih. ${q.tip}`:`Belum cukup. ${q.tip}`,q.reveal)}},
+ onRight(S,api){hop=1;api.ok('Betul! '+S.q.reveal,'Pandai!',K3.V(0,3,0))},
+ frame(dt,t,S){st.shown+=(st.lvl-st.shown)*Math.min(1,dt*(st.pour>0?2.5:5));const H=1.465*st.shown/st.cap;water.scale.y=Math.max(.001,H);water.position.y=.04+H/2;water.visible=st.shown>3;
+  if(st.pour>0){st.pour-=dt;kettle.rotation.z=Math.min(.9,kettle.rotation.z+dt*4);stream.visible=true;const top=kettle.localToWorld(K3.V(-.45,.2,0)),bot=1.1+.04+H;stream.position.set(top.x,(top.y+bot)/2,-.45);stream.scale.y=Math.max(.01,top.y-bot)}else{kettle.rotation.z=Math.max(0,kettle.rotation.z-dt*3);stream.visible=false}
+  st.wshown+=(st.w-st.wshown)*Math.min(1,dt*5);const th=-.75*Math.PI+1.5*Math.PI*Math.min(1,st.wshown/st.scap);needle.rotation.z=-th+Math.sin(t*20)*.01*Math.max(0,Math.abs(st.w-st.wshown)/200);pan.position.y=.95-.06*st.wshown/st.scap;
+  st.wts.forEach(k=>{const u=k.userData;if(k.position.y>u.y){u.vy+=dt*12;k.position.y=Math.max(u.y,k.position.y-u.vy*dt)}});
+  if(hop>0)hop=Math.max(0,hop-dt*1.6);kiki.g.position.y=Math.abs(Math.sin(hop*Math.PI*2))*.4;kiki.armR.rotation.z=.35+(hop>0?2.4:0);nenek.head.rotation.z=Math.sin(t*1.2)*.1;nenek.armL.rotation.z=-.35-(hop>0?1.8:0);
+  if(Math.random()<dt*6)K3.sparkle(K3.V(2.4+rnd(-.15,.15),1.65,-.7),[0xffffff,0xf1f3f5],1,.03)},
+ cam(t,S,cam){const a=S.view==='map'?Math.sin(t*.25)*.3:Math.sin(t*.2)*.06;const r=S.view==='map'?4.6:3.5;cam.position.set(Math.sin(a)*r-.1,2.45,Math.cos(a)*r);cam.lookAt(-.15,1.75,-.45)}
+});
+}
+</script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>

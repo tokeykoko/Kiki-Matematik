@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#241a4f">
+<title>Pengembaraan Bentuk 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kiki3d.css">
+</head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="kiki3d.js"></script>
+<script src="kiki3d-plus.js"></script>
+<script>
+{
+const {R,rnd,pick,T,M,SP,std}=K3;
+const W=[
+ {name:'Pulau Nama',topic:'Nama bentuk 3D',ico:'▲',types:['name'],c1:'#c5f6fa',c2:'#3bc9db',sky:['#3bc9db','#99e9f2','#e3fafc'],fog:0xd8f5fa},
+ {name:'Pulau Cari',topic:'Cari bentuk yang betul',ico:'?',types:['find'],c1:'#fff3bf',c2:'#ffd43b',sky:['#5fb8f5','#a5dcff','#e3f5ff'],fog:0xd6eeff},
+ {name:'Pulau Benda',topic:'Bentuk di sekeliling kita',ico:'🎁',types:['obj'],c1:'#ffe3e3',c2:'#ff8787',sky:['#ff8a65','#ffb98a','#ffe3b8'],fog:0xffd9b8},
+ {name:'Pulau Ciri',topic:'Permukaan, bucu dan tepi',ico:'8',types:['feat'],c1:'#e5dbff',c2:'#b197fc',sky:['#7048e8','#b197fc','#f3d9fa'],fog:0xe0d0f5},
+ {name:'Pulau Harta',topic:'Cabaran campur',ico:'★',types:['name','find','obj','feat'],c1:'#d0ebff',c2:'#4dabf7',sky:['#0b0618','#1d1236','#3a2459'],fog:0x1d1236,night:1}
+];
+const SH={
+ kubus:{F:6,C:0,V:8,E:12,col:0xff6b6b},kuboid:{F:6,C:0,V:8,E:12,col:0x4dabf7},silinder:{F:2,C:1,V:0,E:2,col:0x51cf66},
+ kon:{F:1,C:1,V:1,E:1,col:0xffa94d},sfera:{F:0,C:1,V:0,E:0,col:0xcc5de8},piramid:{F:5,C:0,V:5,E:8,col:0xfcc419}};
+const TIP={kubus:'Kubus: 6 permukaan rata, semuanya segi empat sama.',kuboid:'Kuboid: 6 permukaan rata, ada yang panjang (segi empat tepat).',silinder:'Silinder: 2 permukaan rata yang bulat dan 1 permukaan melengkung.',kon:'Kon: 1 permukaan rata yang bulat dan 1 bucu tajam di atas.',sfera:'Sfera: bulat seperti bola, tiada permukaan rata.',piramid:'Piramid: tapak segi empat dan 4 permukaan segi tiga.'};
+const KEYS=Object.keys(SH),cap=s=>s[0].toUpperCase()+s.slice(1);
+const FEAT=[['F','permukaan rata'],['C','permukaan melengkung'],['V','bucu'],['E','tepi']];
+function geo(k){if(k==='kubus')return[new T.BoxGeometry(1,1,1),.5];if(k==='kuboid')return[new T.BoxGeometry(1.5,.75,.8),.375];if(k==='silinder')return[new T.CylinderGeometry(.5,.5,1.1,48),.55];
+ if(k==='kon')return[new T.ConeGeometry(.6,1.2,48),.6];if(k==='sfera')return[new T.SphereGeometry(.6,40,28),.6];const g=new T.ConeGeometry(.78,1.1,4);g.rotateY(Math.PI/4);return[g,.55]}
+function verts(k){if(k==='kubus'){const a=[];for(const x of[-.5,.5])for(const y of[0,1])for(const z of[-.5,.5])a.push([x,y,z]);return a}
+ if(k==='kuboid'){const a=[];for(const x of[-.75,.75])for(const y of[0,.75])for(const z of[-.4,.4])a.push([x,y,z]);return a}
+ if(k==='kon')return[[0,1.2,0]];if(k==='piramid'){const r=.78*Math.SQRT1_2;return[[r,0,r],[-r,0,r],[r,0,-r],[-r,0,-r],[0,1.1,0]]}return[]}
+function shape(k,col){const g=new T.Group(),[gg,y]=geo(k);const m=M(gg,std(col||SH[k].col,{roughness:.35}),0,y,0,g);
+ const ed=new T.LineSegments(new T.EdgesGeometry(gg,25),new T.LineBasicMaterial({color:0x1e1633}));ed.position.y=y;ed.visible=false;g.add(ed);
+ const vd=new T.Group();verts(k).forEach(([a,b,c])=>M(SP(.07,12,10),std(0xffd43b,{emissive:0x8a6a00}),a,b,c,vd));vd.visible=false;g.add(vd);g.userData={k,ed,vd,mesh:m};return g}
+function canTex(draw,w=256,h=256){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return new T.CanvasTexture(c)}
+const OBJ=[
+ ['dadu','kubus',()=>{const g=new T.Group();M(new T.BoxGeometry(.9,.9,.9),std(0xffffff,{roughness:.3}),0,.45,0,g);const d=std(0x1e1633);[[0,.45,.46],[-.2,.65,.46],[.2,.25,.46],[.46,.45,0],[.46,.65,-.2],[.46,.25,.2],[-.2,.91,-.2],[.2,.91,.2],[0,.91,0]].forEach(p=>M(SP(.07,10,8),d,p[0],p[1],p[2],g));return g}],
+ ['kiub rubik','kubus',()=>{const g=new T.Group();const t=canTex((x,w)=>{const c=['#ff6b6b','#51cf66','#4dabf7','#ffd43b','#ffffff','#ff922b'];x.fillStyle='#111';x.fillRect(0,0,w,w);for(let i=0;i<3;i++)for(let j=0;j<3;j++){x.fillStyle=c[R(0,5)];x.fillRect(8+i*82,8+j*82,74,74)}});M(new T.BoxGeometry(.95,.95,.95),new T.MeshStandardMaterial({map:t,roughness:.3}),0,.48,0,g);return g}],
+ ['kotak hadiah','kuboid',()=>{const g=new T.Group(),y=std(0xffd43b);M(new T.BoxGeometry(1.4,.75,.85),std(0xe03131),0,.375,0,g);M(new T.BoxGeometry(.16,.77,.87),y,0,.375,0,g);M(new T.BoxGeometry(1.42,.77,.16),y,0,.375,0,g);for(const s of[-1,1])M(SP(.14,12,10),y,s*.12,.82,0,g,1,.6,.6);return g}],
+ ['kotak pensel','kuboid',()=>{const g=new T.Group();M(new T.BoxGeometry(1.7,.35,.55),std(0x4dabf7),0,.175,0,g);M(new T.BoxGeometry(1.4,.02,.4),std(0xffffff),0,.36,0,g);return g}],
+ ['tin susu','silinder',()=>{const g=new T.Group();M(new T.CylinderGeometry(.45,.45,1,40),std(0xced4da,{metalness:.7,roughness:.3}),0,.5,0,g);M(new T.CylinderGeometry(.455,.455,.6,40,1,true),std(0x1c7ed6),0,.5,0,g);return g}],
+ ['tin biskut','silinder',()=>{const g=new T.Group();M(new T.CylinderGeometry(.7,.7,.45,48),std(0xe03131,{roughness:.4}),0,.225,0,g);M(new T.CylinderGeometry(.705,.705,.1,48,1,true),std(0xffd43b),0,.3,0,g);return g}],
+ ['topi hari jadi','kon',()=>{const g=new T.Group();const t=canTex((x,w,h)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#ffd43b':'#e64980';x.fillRect(0,i*h/8,w,h/8)}});M(new T.ConeGeometry(.5,1.2,40),new T.MeshStandardMaterial({map:t,roughness:.6}),0,.6,0,g);return g}],
+ ['kon trafik','kon',()=>{const g=new T.Group();M(new T.ConeGeometry(.5,1.2,40),std(0xff922b,{roughness:.4}),0,.6,0,g);M(new T.CylinderGeometry(.27,.35,.16,40,1,true),std(0xffffff),0,.62,0,g);return g}],
+ ['bola','sfera',()=>{const g=new T.Group();M(SP(.55,40,28),std(0xffffff,{roughness:.4}),0,.55,0,g);for(const r of[0,Math.PI/2])M(new T.TorusGeometry(.552,.04,8,48),std(0xe03131),0,.55,0,g).rotation.y=r;return g}],
+ ['guli besar','sfera',()=>{const g=new T.Group();M(SP(.5,40,28),std(0x74c0fc,{roughness:.05,transparent:true,opacity:.85}),0,.5,0,g);M(SP(.25,20,14),std(0xff6b6b),0,.5,0,g,1.4,.4,.4);return g}],
+ ['piramid Mesir','piramid',()=>{const g=new T.Group(),c=new T.ConeGeometry(.8,1.1,4);c.rotateY(Math.PI/4);const t=canTex((x,w,h)=>{x.fillStyle='#e9c46a';x.fillRect(0,0,w,h);x.strokeStyle='#b5893a';x.lineWidth=3;for(let i=0;i<10;i++){x.beginPath();x.moveTo(0,i*h/10);x.lineTo(w,i*h/10);x.stroke()}});M(c,new T.MeshStandardMaterial({map:t,roughness:.9,flatShading:true}),0,.55,0,g);return g}],
+ ['khemah','piramid',()=>{const g=new T.Group(),c=new T.ConeGeometry(.85,1.1,4);c.rotateY(Math.PI/4);M(c,std(0x2f9e44,{flatShading:true}),0,.55,0,g);M(new T.BoxGeometry(.3,.5,.02),std(0x1e4620),0,.25,.6,g);return g}]
+];
+let sc=null,stage=null,shapes=[],kiki=null,lamps=[],lid=null,hop=0,ang=0;
+function clear(){if(stage)K3.dispose(stage);stage=new T.Group();sc.add(stage);shapes=[]}
+function pedestal(x,num){const p=new T.Group();p.position.set(x,0,0);stage.add(p);M(new T.CylinderGeometry(.75,.85,.5,32),std(0xf1f3f5,{roughness:.5}),0,.25,0,p);M(new T.CylinderGeometry(.8,.8,.06,32),std(0xffc94a,{metalness:.4}),0,.5,0,p);
+ if(num){const s=K3.sign(String(num),{round:1,bg:'#ffffff',ring:'#3a2470',fs:120},.55);s.position.set(0,2.15,0);p.add(s)}return p}
+function build(w){const g=new T.Group();const sea=M(new T.PlaneGeometry(140,140),std(w.night?0x1b3a6b:0x22b8cf,{roughness:.15,metalness:.25}),0,-.3,0,g);sea.rotation.x=-Math.PI/2;sea.receiveShadow=true;
+ M(new T.CylinderGeometry(7,7.8,.6,64),std(0xffe8a3,{roughness:1}),0,-.2,0,g);M(new T.CylinderGeometry(5,5.6,.3,48),std(w.night?0x3d6b3a:0x8ce99a,{roughness:.95}),0,.05,-1.2,g);
+ g.add(K3.palm(-5.3,-2.5,1));g.add(K3.palm(5.5,-2,1.1));g.add(K3.palm(-4.5,2.8,.8));
+ const arch=new T.Group();arch.position.set(0,0,-4);g.add(arch);for(const s of[-1,1])M(new T.BoxGeometry(.5,3.6,.5),std(0xa0703c),s*2.6,1.8,0,arch);M(new T.BoxGeometry(5.9,.5,.6),std(0xa0703c),0,3.75,0,arch);
+ lamps=[];for(let i=0;i<8;i++){const l=M(SP(.17,14,10),std(0x555555,{emissive:0x000000}),-2.3+i*.66,3.75,.35,arch);lamps.push(l)}
+ const chest=new T.Group();chest.position.set(0,.2,-4);g.add(chest);M(new T.BoxGeometry(1.5,.8,.9),std(0x8b5a2b),0,.4,0,chest);M(new T.BoxGeometry(1.55,.12,.95),std(0xffc94a,{metalness:.6,roughness:.3}),0,.6,0,chest);
+ lid=new T.Group();lid.position.set(0,.8,-.45);chest.add(lid);M(new T.CylinderGeometry(.45,.45,1.5,24,1,false,0,Math.PI),std(0x8b5a2b),0,0,.45,lid).rotation.z=Math.PI/2;
+ for(let i=0;i<6;i++)M(SP(.12,10,8),std(pick([0xffd43b,0x4dabf7,0xff6b6b,0x51cf66]),{metalness:.5,roughness:.2,emissive:0x221100}),rnd(-.5,.5),.85,rnd(-.25,.25),chest);
+ if(w.night){const p=K3.particles('star',160,[-30,30,8,22,-34,-18]);g.add(p);g.add(K3.moon(8,12,-30,1.6))}
+ return g}
+function showOne(k,objFn){clear();const p=pedestal(0);const s=objFn?objFn():shape(k);s.position.y=.53;p.add(s);s.userData.spin=1;shapes=[s]}
+function reveal(s,feat){if(!s||!s.userData.ed)return;s.userData.ed.visible=true;if(feat==='V')s.userData.vd.visible=true}
+K3.game({key:'bt3-stars',title:'Pengembaraan Bentuk 3D',sub:'Darjah 2 · Kubus, kuboid, silinder, kon, sfera dan piramid',aria:'Pulau harta karun 3D dengan bentuk di atas tiang',worlds:W,fov:42,
+ how:['<b>Cara main:</b> Setiap jawapan betul menyalakan satu lampu pada gerbang harta karun. Nyalakan 8 lampu untuk buka peti!','Cari bentuk: <b>ketik bentuk</b> pada skrin 3D atau tekan nombornya.','Seret skrin untuk pusing bentuk dan lihat semua permukaan.'],
+ winTitle:'Peti harta terbuka!',winText:S=>`Kamu jumpa harta karun di ${S.w.name}.`,
+ build,
+ init(G){sc=G.scene;stage=new T.Group();sc.add(stage);kiki=K3.kiki({shirt:0xffc94a,hat:'detective'});kiki.g.position.set(-3.9,0,1.6);kiki.g.rotation.y=.6;sc.add(kiki.g);
+  const el=G.renderer.domElement;let d=null;el.addEventListener('pointerdown',e=>d={x:e.clientX,a:ang});addEventListener('pointermove',e=>{if(d)ang=d.a+(e.clientX-d.x)*.012});addEventListener('pointerup',()=>d=null)},
+ start(S){lamps.forEach(l=>l.material.emissive.setHex(0));if(lid)lid.rotation.x=0;showOne(pick(KEYS))},
+ next(S,api){const type=pick(S.w.types);const q={type};S.q=q;ang=0;
+  if(type==='name'){const k=pick(KEYS);q.ans=k;q.k=k;showOne(k);q.tip='Lihat permukaannya: rata atau melengkung? Ada bucu?';q.reveal=`Ini ${cap(k)}: ${SH[k].F} permukaan rata, ${SH[k].V} bucu.`;
+   api.ask(`Lampu ${S.n+1}: nama bentuk`,'Apakah nama bentuk 3D ini?','');api.choices(K3.shuffle([k,...K3.shuffle(KEYS.filter(x=>x!==k)).slice(0,3)]),cap)}
+  else if(type==='find'){clear();const ks=K3.shuffle(KEYS).slice(0,4),k=pick(ks);ks.forEach((kk,i)=>{const p=pedestal(-2.7+i*1.8,i+1);const s=shape(kk);s.position.y=.53;p.add(s);s.userData.i=i;shapes.push(s)});
+   q.ans=ks.indexOf(k);q.k=k;q.tip=TIP[k];q.reveal=`${cap(k)} ialah nombor ${q.ans+1}.`;
+   api.ask(`Lampu ${S.n+1}: cari bentuk`,`Ketik <b>${cap(k)}</b> pada skrin, atau tekan nombornya.`,cap(k));api.choices([0,1,2,3],i=>'No. '+(i+1))}
+  else if(type==='obj'){const o=pick(OBJ);q.ans=o[1];q.k=o[1];showOne(null,o[2]);q.tip='Bayangkan benda itu sebagai bentuk 3D yang mudah.';q.reveal=`${cap(o[0])} berbentuk ${o[1]}.`;
+   api.ask(`Lampu ${S.n+1}: benda di sekeliling`,`Ini <b>${o[0]}</b>. Apakah bentuk 3D ${o[0]} ini?`,'');api.choices(K3.shuffle([o[1],...K3.shuffle(KEYS.filter(x=>x!==o[1])).slice(0,3)]),cap)}
+  else{let k,f;do{k=pick(KEYS);f=pick(FEAT)}while(SH[k][f[0]]===0&&Math.random()<.7);q.ans=SH[k][f[0]];q.k=k;q.f=f[0];showOne(k);
+   q.tip=f[0]==='V'?'Bucu ialah titik tempat tepi-tepi bertemu.':f[0]==='E'?'Tepi ialah garis tempat dua permukaan bertemu.':'Pusing bentuk dan kira setiap permukaan.';q.reveal=`${cap(k)} ada ${q.ans} ${f[1]}.`;
+   api.ask(`Lampu ${S.n+1}: ciri bentuk`,`Berapa <b>${f[1]}</b> ada pada <b>${k}</b> ini? Seret skrin untuk pusing.`,'');api.choices(K3.opts(q.ans,[1,-1,2,-2,4],4,0,12))}},
+ pointer(e,S,api){if(S.q&&S.q.type==='find'){const o=K3.pickRay(e,shapes);if(!o)return;let p=o;while(p&&!shapes.includes(p))p=p.parent;if(p){const b=document.querySelector(`#ans button[data-i="${p.userData.i}"]`);if(b&&!b.disabled)b.click()}}},
+ onRight(S,api){const n=S.n;if(lamps[n])lamps[n].material.emissive.setHex(0xffc94a),lamps[n].material.color.setHex(0xfff3bf);hop=1;K3.sfx.chime();
+  const s=S.q.type==='find'?shapes[S.q.ans]:shapes[0];reveal(s,S.q.f);if(s)K3.sparkle(s.getWorldPosition(K3.V(0,0,0)).add(K3.V(0,1,0)),[0xffd43b,0xffffff,0x74c0fc],22,.08);
+  api.ok('Betul! '+S.q.reveal,'Hebat!',K3.V(0,2.8,0))},
+ onWrong(v,S){},
+ onDone(S){K3.sfx.chime()},
+ frame(dt,t,S){shapes.forEach(s=>{if(s.userData.spin)s.rotation.y=ang+t*.4;else s.rotation.y=ang+Math.sin(t+s.userData.i)*.3});
+  if(lid){const tg=S.state==='done'?-1.9:0;lid.rotation.x+=(tg-lid.rotation.x)*.05}
+  lamps.forEach((l,i)=>{if(i<S.n&&S.view==='game')l.scale.setScalar(1+Math.sin(t*4+i)*.08)});
+  if(hop>0)hop=Math.max(0,hop-dt*1.6);kiki.g.position.y=Math.abs(Math.sin(hop*Math.PI*2))*.4;kiki.armR.rotation.z=.35+(hop>0?2.4:0);kiki.head.rotation.y=Math.sin(t*.7)*.3},
+ cam(t,S,cam){if(S.state==='done'){cam.position.lerp(K3.V(0,3,3),.02);cam.lookAt(0,1,-4);return}const a=S.view==='map'?Math.sin(t*.2)*.5:0;cam.position.set(Math.sin(a)*7,3.3,Math.cos(a)*7);cam.lookAt(0,1.1,-.5)}
+});
+}
+</script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>

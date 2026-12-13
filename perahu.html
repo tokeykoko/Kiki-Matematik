@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#241a4f">
+<title>Lumba Perahu Kiki 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kiki3d.css">
+</head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="kiki3d.js"></script>
+<script src="kiki3d-plus.js"></script>
+<script>
+{
+const {R,rnd,pick,T,M,SP,std}=K3;
+const W=[
+ {name:'Sungai Tenang',topic:'Tambah hingga 100',ico:'+',op:'+',lv:[0,6],v:5,c1:'#d3f9d8',c2:'#69db7c',sky:['#5fb8f5','#a5dcff','#e3f5ff'],fog:0xd6eeff,bank:0x69c25a,water:0x22b8cf},
+ {name:'Sungai Deras',topic:'Tolak hingga 100',ico:'−',op:'−',lv:[0,6],v:5.5,c1:'#c5f6fa',c2:'#3bc9db',sky:['#3bc9db','#99e9f2','#e3fafc'],fog:0xd8f5fa,bank:0x5fb84f,water:0x1c9fc4},
+ {name:'Sungai Besar',topic:'Tambah hingga 1000',ico:'+1000',op:'+',lv:[7,9],v:5.5,c1:'#fff3bf',c2:'#ffd43b',sky:['#ff8a65','#ffb98a','#ffe3b8'],fog:0xffd9b8,bank:0x82c91e,water:0x1098ad},
+ {name:'Kuala Sungai',topic:'Tolak hingga 1000',ico:'−1000',op:'−',lv:[7,9],v:6,c1:'#ffe3e3',c2:'#ff8787',sky:['#f783ac','#ffb3c6','#ffe3ec'],fog:0xffd6e4,bank:0x74b85a,water:0x1c7ed6},
+ {name:'Lumba Malam',topic:'Tambah dan tolak campur',ico:'±',op:'±',lv:[3,9],v:6,c1:'#e5dbff',c2:'#b197fc',sky:['#0b0618','#1d1236','#3a2459'],fog:0x1d1236,bank:0x2f5a35,water:0x1b3a6b,night:1}
+];
+const LANE=[-2.2,0,2.2],LCOL=[0xff8787,0x74c0fc,0x8ce99a];
+let sc=null,boat=null,kiki=null,rival=null,mon=null,riverTex=null,scen=[],gates=null,lane=1,bx=0,bump=0,boost=0,rivalP=0,hop=0;
+function waveTex(){const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');x.fillStyle='#ffffff00';x.clearRect(0,0,128,256);x.strokeStyle='#ffffff88';x.lineWidth=4;x.lineCap='round';
+ for(let i=0;i<14;i++){const px=rnd(10,110),py=rnd(10,246);x.beginPath();x.moveTo(px-14,py);x.quadraticCurveTo(px,py-6,px+14,py);x.stroke()}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,12);return t}
+function hull(col){const g=new T.Group();const h=new T.Mesh(new T.SphereGeometry(1,32,16,0,Math.PI*2,Math.PI/2,Math.PI/2),std(col,{roughness:.4,side:T.DoubleSide}));h.scale.set(.75,.45,1.7);h.position.y=.32;h.castShadow=true;g.add(h);
+ M(new T.TorusGeometry(1,.06,8,40),std(0xfff3bf),0,.32,0,g,.75,1.7,1).rotation.x=Math.PI/2;M(new T.BoxGeometry(1.2,.06,.3),std(0x8b5a2b),0,.3,.5,g);return g}
+function build(w){const g=new T.Group();scen=[];
+ riverTex=waveTex();const river=new T.Mesh(new T.PlaneGeometry(14,140),new T.MeshStandardMaterial({color:w.water,roughness:.2,metalness:.15}));river.rotation.x=-Math.PI/2;river.position.set(0,0,-50);river.receiveShadow=true;g.add(river);
+ const foam=new T.Mesh(new T.PlaneGeometry(14,140),new T.MeshBasicMaterial({map:riverTex,transparent:true,depthWrite:false}));foam.rotation.x=-Math.PI/2;foam.position.set(0,.02,-50);g.add(foam);
+ for(const sd of[-1,1]){M(new T.BoxGeometry(30,.6,140),std(w.bank,{roughness:.95}),sd*22,.1,-50,g);M(new T.BoxGeometry(1.2,.5,140),std(0xc8a675,{roughness:1}),sd*7.4,.05,-50,g)}
+ for(let i=0;i<22;i++){const sd=i%2?1:-1,x=sd*rnd(9,15),z=-i*5+rnd(-1,1);const o=i%5===0?K3.house(x,z,.7,pick([0xfff1d6,0xffc9c9,0xa5d8ff]),pick([0xc92a2a,0x1c3f94,0x7a4a24]),{lit:w.night}):i%3===0?K3.palm(x,z,rnd(.8,1.1)):K3.tree(x,z,rnd(.7,1),w.night?[0x2b5a3a,0x2f6b45]:[0x40c057,0x51cf66,0x2f9e44]);if(i%5===0)o.rotation.y=-sd*Math.PI/2;g.add(o);scen.push(o)}
+ for(let i=0;i<8;i++){const sd=i%2?1:-1;const r=M(SP(rnd(.3,.6),10,8),std(0x868e96,{flatShading:true}),sd*rnd(6.3,6.9),.1,-i*14,g);scen.push(r)}
+ if(w.night){const p=K3.particles('fly',80,[-9,9,.5,3,-40,4]);g.add(p);g.userData.fly=p;g.add(K3.moon(-10,14,-60,2))}
+ return g}
+function clearGates(){if(gates){K3.dispose(gates.g);gates=null}}
+function spawn(opts,z=-24){clearGates();const g=new T.Group();g.position.z=z;sc.add(g);const bs=opts.map((v,i)=>{const b=new T.Group();b.position.x=LANE[i];g.add(b);M(SP(.42,20,14),std(LCOL[i],{roughness:.3}),0,.2,0,b);M(new T.TorusGeometry(.42,.08,10,30),std(0xffffff),0,.2,0,b).rotation.x=Math.PI/2;M(new T.CylinderGeometry(.04,.04,.7,8),std(0xffffff),0,.75,0,b);
+  const s=K3.label(String(v),{bg:'#fff8ec',ring:'#'+LCOL[i].toString(16).padStart(6,'0'),fs:String(v).length>3?66:84,w:256,h:150},1.5);s.position.y=1.5;b.add(s);b.userData={v,ph:rnd(0,6)};return b});gates={g,bs,picked:false,hit:false}}
+function setLane(i,S){lane=i;gates&&(gates.picked=true);document.querySelectorAll('#ans .btn').forEach((b,k)=>b.classList.toggle('on',k===i));K3.sfx.whoosh()}
+function laneBtns(S,api){api.choices(S.q.opts,v=>v,3)}
+const ROUNDS=8;
+K3.game({key:'lp3-stars',title:'Lumba Perahu Kiki',sub:'Darjah 2 · Tambah dan tolak hingga 1000 sambil berlumba',aria:'Sungai 3D: perahu Kiki berlumba dengan raksasa',worlds:W,rounds:ROUNDS,fov:50,delay:900,
+ how:['<b>Cara main:</b> Kiki berlumba perahu dengan raksasa!','Kira jawapan, kemudian <b>tekan butang nombor</b> (atau ketik pelampung) untuk dayung ke lorong itu. Pelampung tunggu sehingga kamu pilih.','Lalu pelampung betul = perahu laju! Salah: baca petua dan cuba lagi.'],
+ winTitle:'Garisan penamat!',winText:S=>rivalP<1?'Kiki menang perlumbaan! Raksasa masih jauh di belakang.':'Raksasa sampai dahulu, tetapi semua jawapan kamu betul akhirnya. Cuba lagi untuk menang!',
+ hudMid:S=>`<div class="pill">🐱 <div class="meter"><b id="mK"></b></div></div><div class="pill">👾 <div class="meter red"><b id="mR"></b></div></div>`,
+ build,
+ init(G){sc=G.scene;boat=hull(0xe03131);sc.add(boat);kiki=K3.kiki({shirt:0xffc94a,hat:'cap',hatColor:0x1c7ed6});kiki.g.scale.setScalar(.75);kiki.g.position.set(0,.25,.1);kiki.g.rotation.y=Math.PI;boat.add(kiki.g);
+  const pad=new T.Group();pad.position.set(0,.7,.2);boat.add(pad);M(new T.CylinderGeometry(.03,.03,1.6,8),std(0x8b5a2b),0,0,0,pad).rotation.z=Math.PI/2;for(const s of[-1,1])M(new T.BoxGeometry(.25,.04,.12),std(0xffc94a),s*.85,0,0,pad);boat.userData.pad=pad;
+  rival=hull(0x7048e8);sc.add(rival);mon=K3.monster('slime',0x5fd068,{scale:.55});mon.g.position.y=.25;mon.g.rotation.y=Math.PI;rival.add(mon.g);rival.position.set(4.6,0,-3)},
+ start(S){clearGates();lane=1;bx=0;rivalP=0;boost=0},
+ next(S,api){const w=S.w,op=w.op==='±'?pick(['+','−']):w.op,l=R(w.lv[0],w.lv[1]);const q=K3.gen(op,l,3);q.tip=K3.TIPS[op];q.reveal=`Jawapannya ${q.ans}. ${q.hint}`;S.q=q;
+  api.ask(`Pelampung ${S.n+1}`,'Kira, kemudian dayung ke pelampung jawapan betul!',`${q.a} ${q.op} ${q.b} = ?`);laneBtns(S,api);spawn(q.opts)},
+ pick(v,b,S,api){if(!gates||gates.hit)return;setLane(S.opts.indexOf(v),S)},
+ pointer(e,S,api){if(!gates||gates.hit)return;const o=K3.pickRay(e,gates.bs);if(o){let p=o;while(p&&!gates.bs.includes(p))p=p.parent;if(p){setLane(gates.bs.indexOf(p),S);return}}
+  const r=e.currentTarget.getBoundingClientRect(),f=(e.clientX-r.left)/r.width;setLane(f<.36?0:f>.64?2:1,S)},
+ frame(dt,t,S){const run=S.view==='game'&&S.state==='run',w=S.w,spd=(run?3.2:4)+boost*6;
+  if(riverTex)riverTex.offset.y+=spd*dt*.085;scen.forEach(o=>{o.position.z+=spd*dt;if(o.position.z>12)o.position.z-=110});
+  if(boost>0)boost=Math.max(0,boost-dt*.6);
+  bx+=(LANE[lane]-bx)*Math.min(1,dt*5);if(bump>0)bump=Math.max(0,bump-dt*2);boat.position.set(bx+Math.sin(bump*30)*bump*.2,Math.sin(t*3)*.05,0);boat.rotation.z=(LANE[lane]-bx)*-.12;boat.rotation.y=(LANE[lane]-bx)*-.15;
+  const pd=boat.userData.pad;pd.rotation.x=Math.sin(t*(boost>0?14:7))*.6;pd.rotation.y=Math.sin(t*(boost>0?7:3.5))*.4;kiki.armL.rotation.x=kiki.armR.rotation.x=-1.2+Math.sin(t*7)*.3;
+  if(hop>0)hop=Math.max(0,hop-dt*1.6);kiki.g.position.y=.25+Math.abs(Math.sin(hop*Math.PI*2))*.4;
+  if(run){rivalP=Math.min(1.05,rivalP+dt/(ROUNDS*(16-w.v)));const me=S.n/ROUNDS;const mk=document.getElementById('mK'),mr=document.getElementById('mR');if(mk){mk.style.width=me*100+'%';mr.style.width=Math.min(1,rivalP)*100+'%'}
+   rival.position.z+=((me-rivalP)*-60-rival.position.z)*Math.min(1,dt*1.5);rival.position.z=Math.max(-40,Math.min(9,rival.position.z))}
+  else rival.position.z+=(-3+Math.sin(t*.4)*3-rival.position.z)*dt;
+  rival.position.y=Math.sin(t*3+1)*.05;K3.animMon(mon,t);
+  if(gates){const gz=gates.g.position.z;if(!gates.hit){const lim=gates.picked?1:-8.5;if(gz<lim)gates.g.position.z=Math.min(lim,gz+w.v*dt*(gates.picked?1.6:1))}
+   gates.bs.forEach((b,i)=>{b.position.y=Math.sin(t*2.5+b.userData.ph)*.08;if(b.userData.sink){b.position.y-=b.userData.sink;b.userData.sink+=dt*.8}});
+   if(!gates.hit&&gates.picked&&gates.g.position.z>=-.2){gates.hit=true;const api=window.KG,v=gates.bs[lane].userData.v,b=gates.bs[lane];
+    if(String(v)===String(S.q.ans)){api.lock(document.querySelectorAll('#ans .btn')[lane]);boost=1;hop=1;K3.sfx.chime();K3.sparkle(K3.V(bx,.6,0),[0xffffff,0x9fd4ff,0xffd43b],26,.12);gates.bs.forEach((x,k)=>{if(k!==lane)x.userData.sink=.01});b.visible=false;api.ok(`Betul! ${S.q.a} ${S.q.op} ${S.q.b} = ${S.q.ans}. Laju!`,'Laju!',K3.V(bx,2.2,-1))}
+    else{bump=1;K3.sfx.hit();gates.bs.forEach(x=>x.userData.sink=.01);api.bad(S.q.tip,S.q.reveal);document.querySelectorAll('#ans .btn').forEach(x=>{x.disabled=true;x.classList.remove('on')});
+     setTimeout(()=>{if(S.state!=='run'||S.busy)return;S.q.opts=K3.shuffle(S.q.opts);laneBtns(S,api);spawn(S.q.opts,-26);api.msg(S.tries>=2?S.q.reveal:'Cuba lagi! '+S.q.tip,'bad')},1300)}}
+   if(gates&&gates.hit&&gates.g.position.z<14)gates.g.position.z+=spd*dt*1.5}},
+ cam(t,S,cam,dt){const tx=bx*.35;cam.position.set(tx,3.4,6.6);cam.lookAt(bx*.5,.4,-7)}
+});
+}
+</script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>

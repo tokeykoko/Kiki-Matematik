@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#241a4f">
+<title>Kenduri Pecahan 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kiki3d.css">
+</head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="kiki3d.js"></script>
+<script src="kiki3d-plus.js"></script>
+<script>
+{
+const {R,rnd,pick,T,M,SP,std}=K3,fr=K3.frac;
+const W=[
+ {name:'Kek Separuh',topic:'Separuh (1/2)',ico:'½',ds:[2],types:['cut','cut','name'],c1:'#ffe3e3',c2:'#ff8787',sky:['#ff9a6b','#ffc49a','#ffe8c8'],fog:0xffdcc0},
+ {name:'Pizza Suku',topic:'Suku dan tiga suku',ico:'¼',ds:[4],types:['cut','cut','name'],c1:'#fff3bf',c2:'#ffd43b',sky:['#5fb8f5','#a5dcff','#e3f5ff'],fog:0xd6eeff},
+ {name:'Tembikai Pertiga',topic:'Pertiga (1/3, 2/3)',ico:'⅓',ds:[3],types:['cut','cut','name'],c1:'#d3f9d8',c2:'#69db7c',sky:['#f783ac','#ffb3c6','#ffe3ec'],fog:0xffd6e4},
+ {name:'Jamuan Besar',topic:'Hingga 8 bahagian',ico:'⅝',ds:[5,6,8],types:['cut','name'],c1:'#e5dbff',c2:'#b197fc',sky:['#7048e8','#b197fc','#f3d9fa'],fog:0xe0d0f5},
+ {name:'Teka Pecahan',topic:'Kenal pecahan',ico:'?',ds:[2,3,4,6,8],types:['name'],c1:'#d0ebff',c2:'#4dabf7',sky:['#0b0618','#1d1236','#3a2459'],fog:0x1d1236,night:1}
+];
+const FOOD={
+ kek:{nm:'kek lapis',r:1,lay:[[0x8b4513,.14],[0xffd43b,.14],[0x8b4513,.14],[0xffd43b,.14]],top:0xfff1dc},
+ pizza:{nm:'pizza',r:1.05,lay:[[0xe8b04a,.12]],top:0xff922b,dots:0xc92a2a},
+ tembikai:{nm:'tembikai',r:1,lay:[[0x2f9e44,.08],[0xf1f3f5,.05],[0xff6b6b,.3]],top:0xff6b6b,seeds:1},
+ roti:{nm:'roti jala',r:1,lay:[[0xffe066,.18]],top:0xffd43b,dots:0xf59f00},
+ agar:{nm:'agar-agar',r:.95,lay:[[0xf783ac,.18],[0xfff0f6,.1],[0x74c0fc,.18]],top:0x74c0fc}
+};
+const NAMES=['Tok Wan','Mak Long','Pak Su','Adik Aina','Cikgu Lim','Abang Raju'];
+let sc=null,dish=null,slices=[],kiki=null,guests=[],plate=null,hop=0;
+function wedge(r,a0,a1,h){const s=new T.Shape();s.moveTo(0,0);s.absarc(0,0,r,a0,a1,false);s.lineTo(0,0);const g=new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:Math.max(6,Math.round((a1-a0)*14))});g.rotateX(-Math.PI/2);return g}
+function makeDish(kind,d,shade){if(dish)K3.dispose(dish);dish=new T.Group();dish.position.set(0,.95,0);sc.add(dish);slices=[];const F=FOOD[kind];
+ M(new T.CylinderGeometry(F.r+.18,F.r+.1,.05,48),std(0xffffff,{roughness:.3}),0,.02,0,dish);
+ const GAP=.035;for(let i=0;i<d;i++){const a0=i/d*Math.PI*2+GAP/2,a1=(i+1)/d*Math.PI*2-GAP/2,mid=(a0+a1)/2;const sl=new T.Group();sl.userData={i,sel:false,mid,base:new T.Vector3(Math.cos(mid)*.03,0,-Math.sin(mid)*.03),lift:0};
+  let y=.05;F.lay.forEach(([c,h],k)=>{const m=new T.Mesh(wedge(F.r,a0,a1,h),std(c,{roughness:.6}));m.position.y=y;m.castShadow=m.receiveShadow=true;sl.add(m);y+=h});
+  if(F.dots)for(let j=0;j<3;j++){const a=a0+(a1-a0)*rnd(.2,.8),rr=F.r*rnd(.3,.8);const dm=M(new T.CylinderGeometry(.08,.08,.02,14),std(F.dots),Math.cos(a)*rr,y+.01,-Math.sin(a)*rr,sl)}
+  if(F.seeds)for(let j=0;j<3;j++){const a=a0+(a1-a0)*rnd(.2,.8),rr=F.r*rnd(.35,.75);M(SP(.03,8,6),std(0x212529),Math.cos(a)*rr,y,-Math.sin(a)*rr,sl,1,.4,1.6)}
+  if(kind==='kek'){M(SP(.07,12,10),std(0xff4d6d,{roughness:.3}),Math.cos(mid)*F.r*.7,y+.05,-Math.sin(mid)*F.r*.7,sl)}
+  const icing=new T.Mesh(wedge(F.r*.98,a0+.01,a1-.01,.025),std(0x74c0fc,{emissive:0x1c4f7a,roughness:.4}));icing.position.y=y;icing.visible=false;sl.add(icing);sl.userData.icing=icing;sl.userData.h=y;
+  sl.position.copy(sl.userData.base);dish.add(sl);slices.push(sl)}
+ if(shade)for(let i=0;i<shade;i++)slices[i].userData.icing.visible=true}
+function build(w){const g=new T.Group();g.add(K3.ground(w.night?0x3d5a3a:0x8ccf7e,60,46,8,.5));
+ M(new T.CylinderGeometry(2.3,2.3,.08,48),std(0xfff8ec),0,.9,0,g);M(new T.CylinderGeometry(2.32,2.32,.3,48,1,true),std(0xff8fab,{side:T.DoubleSide}),0,.76,0,g);M(new T.CylinderGeometry(.2,.4,.86,16),std(0x8b5a2b),0,.43,0,g);
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2+.5;M(new T.CylinderGeometry(.32,.3,.03,24),std(0xffffff,{roughness:.3}),Math.cos(a)*1.85,.95,Math.sin(a)*1.85,g)}
+ for(const [x,z,c] of[[-1.2,1.5,0xffd43b],[1.4,1.3,0x74c0fc]]){M(new T.CylinderGeometry(.11,.09,.3,16),std(c,{transparent:true,opacity:.8,roughness:.1}),x,1.09,z,g)}
+ const poles=[[-5,-3],[5,-3],[-5,3.5],[5,3.5]];poles.forEach(([x,z])=>M(new T.CylinderGeometry(.08,.08,5,10),std(0xffffff),x,2.5,z,g));
+ const roof=M(new T.ConeGeometry(7.4,1.6,4,1,true),std(0xfff3bf,{side:T.DoubleSide,roughness:.9}),0,5.7,.25,g,1,1,.75);roof.rotation.y=Math.PI/4;
+ for(let i=0;i<20;i++){const x=-5+i*.53;M(new T.ConeGeometry(.16,.3,3),std([0xff6b6b,0xffd43b,0x51cf66,0x4dabf7][i%4]),x,4.75,3.5,g).rotation.x=Math.PI}
+ for(const [x,z] of[[-8,-4],[8.5,-3],[-8,4]])g.add(K3.tree(x,z,.8,w.night?[0x2b5a3a]:[0x40c057,0x51cf66]));g.add(K3.palm(7.5,4,.9));
+ if(w.night){const p=K3.particles('fly',60,[-8,8,1,4,-6,6]);g.add(p);g.userData.p=p;for(let i=0;i<10;i++)M(SP(.08,10,8),new T.MeshBasicMaterial({color:0xffe066}),-5+i*1.1,3.4,-3,g)}
+ return g}
+function pickSlice(e){const o=K3.pickRay(e,slices);if(!o)return null;let p=o;while(p&&!slices.includes(p))p=p.parent;return p}
+function toggle(sl,on){sl.userData.sel=on===undefined?!sl.userData.sel:on;sl.userData.icing.visible=sl.userData.sel;K3.tone(sl.userData.sel?660:440,.08,0,'sine',.05)}
+const selCount=()=>slices.filter(s=>s.userData.sel).length;
+function cutUI(api){api.ctl(`<div class="live" id="live"></div><div class="tools"><button class="btn c2" data-a="add">＋ Pilih sepotong</button><button class="btn c4" data-a="sub">− Buang sepotong</button></div><div class="tools"><button class="btn clr" data-a="clr">Padam</button><button class="btn go" data-a="ok">Hidang!</button></div>`);liveUI(api)}
+function liveUI(api){const q=api.S.q;api.live(`Dipilih: ${selCount()} daripada ${q.d} potong<small>Ketik potongan pada skrin 3D</small>`)}
+function names(n,d){const s=new Set([`${n}/${d}`]);const c=[`${d-n}/${d}`,`${n}/${d===2?4:2}`,`1/${d}`,`${n}/${d+2}`,`${Math.min(n+1,d-1)}/${d}`,`${Math.max(1,n-1)}/${d}`];for(const x of c){const [a,b]=x.split('/').map(Number);if(a>0&&a<b&&s.size<4)s.add(x)}let k=2;while(s.size<4){s.add(`1/${k++}`)}return K3.shuffle([...s])}
+const fmtF=v=>{const [a,b]=v.split('/');return fr(a,b)};
+let sendAt=0;
+K3.game({key:'kp3-stars',title:'Kenduri Pecahan',sub:'Darjah 2 · Pecahan: separuh, suku, pertiga dan lagi',aria:'Meja kenduri 3D dengan kek, pizza dan tembikai',worlds:W,fov:40,
+ how:['<b>Cara main:</b> Kiki buat kenduri. Tetamu minta sebahagian makanan.','<b>Ketik</b> potongan pada skrin 3D (atau tekan ＋ Pilih) sampai cukup, kemudian tekan <b>Hidang!</b>','Soalan teka: lihat potongan bercahaya biru, pilih pecahan yang betul.'],
+ winTitle:'Kenduri meriah!',winText:S=>`Semua tetamu kenyang di ${S.w.name}.`,
+ build,
+ init(G){sc=G.scene;kiki=K3.kiki({shirt:0x2b8a3e,hat:'songkok',scarf:0xffd43b});kiki.g.position.set(0,0,-2.6);sc.add(kiki.g);
+  NAMES.slice(0,2).forEach((n,i)=>{const k=K3.kiki({fur:[0xdba06c,0x9c6644][i],shirt:[0xe64980,0x15aabf][i],hat:i?'songkok':null});k.g.position.set(i?2.6:-2.6,0,-.6);k.g.rotation.y=i?-1.4:1.4;sc.add(k.g);guests.push(k)});
+  makeDish('kek',4,0)},
+ start(S){makeDish(['kek','pizza','tembikai','agar','kek'][S.wi],S.w.ds[0],S.state==='run'?0:1)},
+ next(S,api){const w=S.w,d=pick(w.ds),n=R(1,d-1),type=pick(w.types),kind=pick(Object.keys(FOOD)),who=pick(NAMES),F=FOOD[kind];const q={type,n,d,kind,ans:`${n}/${d}`};S.q=q;
+  makeDish(kind,d,type==='name'?n:0);
+  if(type==='cut'){q.tip=`Pecahan ${n}/${d}: ${d} potong semuanya, ambil ${n} potong.`;q.reveal=`Penyebut ${d} = ${d} potong sama besar. Pengangka ${n} = ambil ${n} potong.`;
+   api.ask(`Tetamu ${S.n+1}: hidang`,`${who} mahu ${fr(n,d)} daripada ${F.nm} ini. Pilih potongan yang cukup.`,`${fr(n,d)} ${F.nm}`);cutUI(api)}
+  else{q.tip='Kira potongan biru, kemudian kira semua potongan.';q.reveal=`${n} potong biru daripada ${d} potong = ${n}/${d}.`;
+   api.ask(`Tetamu ${S.n+1}: teka pecahan`,`Kiki letak aising biru pada sebahagian ${F.nm}. Berapakah pecahan yang berwarna biru?`,'');api.choices(names(n,d),fmtF)}},
+ pointer(e,S,api){if(S.q&&S.q.type==='cut'){const sl=pickSlice(e);if(sl){toggle(sl);liveUI(api);api.msg('','')}}},
+ ctl(a,b,S,api){if(a==='add'){const s=slices.find(x=>!x.userData.sel);if(s)toggle(s,true)}else if(a==='sub'){const s=[...slices].reverse().find(x=>x.userData.sel);if(s)toggle(s,false)}else if(a==='clr')slices.forEach(s=>s.userData.sel&&toggle(s,false));
+  else if(a==='ok'){const c=selCount(),q=S.q;if(c===q.n){api.lock(null);serve();api.ok(`Betul! ${q.n}/${q.d} sudah dihidang.`,'Sedap!',K3.V(0,2.4,0))}else api.bad(c<q.n?`Kurang. Perlu ${q.n} potong.`:`Terlebih. Perlu ${q.n} potong sahaja.`,q.reveal)}liveUI(api)},
+ onRight(S,api){hop=1;api.ok(`Betul! ${S.q.ans} berwarna biru.`,'Pandai!',K3.V(0,2.4,0))},
+ frame(dt,t,S){slices.forEach(sl=>{const u=sl.userData;if(u.fly!==undefined){u.fly=Math.min(1,u.fly+dt*1.4);const e=K3.ease(u.fly);sl.position.lerpVectors(u.from,u.to,e);sl.position.y+=Math.sin(e*Math.PI)*1.2;return}
+   const L=u.sel?.22:0;u.lift+=(L-u.lift)*.2;sl.position.set(u.base.x*(1+u.lift*12),u.lift,u.base.z*(1+u.lift*12))});
+  if(hop>0)hop=Math.max(0,hop-dt*1.6);kiki.g.position.y=Math.abs(Math.sin(hop*Math.PI*2))*.4;kiki.armR.rotation.z=.35+(hop>0?2.3:0);kiki.armL.rotation.z=-.35-(hop>0?2.3:0);kiki.head.rotation.y=Math.sin(t*.7)*.3;
+  guests.forEach((g,i)=>{g.head.rotation.z=Math.sin(t*1.3+i)*.08;g.armR.rotation.z=.35+(sendAt>t?Math.abs(Math.sin(t*8))*1.5:0)})},
+ cam(t,S,cam){const a=S.view==='map'?Math.sin(t*.25)*.5:Math.sin(t*.2)*.1;cam.position.set(Math.sin(a)*5.2,4.3,Math.cos(a)*5.2);cam.lookAt(0,.75,0)}
+});
+function serve(){hop=1;K3.sfx.chime();sendAt=performance.now()*.001+1.5;const g=guests[R(0,1)].g.position;let k=0;slices.forEach(sl=>{if(sl.userData.sel){const u=sl.userData;u.from=sl.position.clone();u.to=K3.V(g.x*.72-dish.position.x,0.02+k*.05,g.z*.72+.4);u.fly=0;k++}});K3.sparkle(K3.V(0,1.5,0),[0xff8fab,0xffd43b,0xffffff],20,.08)}
+}
+</script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>

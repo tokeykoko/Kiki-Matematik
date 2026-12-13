@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#241a4f">
+<title>Menara Blok Kiki 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kiki3d.css">
+</head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="kiki3d.js"></script>
+<script src="kiki3d-plus.js"></script>
+<script>
+{
+const {R,rnd,pick,T,M,SP,std}=K3;
+const W=[
+ {name:'Menara Kecil',topic:'Bina nombor hingga 100',ico:'99',types:['build'],max:99,c1:'#d3f9d8',c2:'#69db7c',sky:['#5fb8f5','#a5dcff','#e3f5ff'],fog:0xd6eeff,grass:0x7bc96f},
+ {name:'Menara Sederhana',topic:'Bina nombor hingga 500',ico:'500',types:['build'],max:500,c1:'#fff3bf',c2:'#ffd43b',sky:['#ff8a65','#ffb98a','#ffe3b8'],fog:0xffd9b8,grass:0x94d82d},
+ {name:'Menara Tinggi',topic:'Bina nombor hingga 1000',ico:'999',types:['build'],max:999,c1:'#ffe3e3',c2:'#ff8787',sky:['#f783ac','#ffb3c6','#ffe3ec'],fog:0xffd6e4,grass:0x8ccf7e},
+ {name:'Baca Menara',topic:'Baca dan cerakin nombor',ico:'347',types:['read','expand'],max:999,c1:'#e5dbff',c2:'#b197fc',sky:['#7048e8','#b197fc','#f3d9fa'],fog:0xe0d0f5,grass:0x82c91e},
+ {name:'Nilai Digit',topic:'Nilai tempat setiap digit',ico:'4→40',types:['digit','digit','read'],max:999,c1:'#d0ebff',c2:'#4dabf7',sky:['#0b0618','#1d1236','#3a2459'],fog:0x1d1236,grass:0x3d6b3a,night:1}
+];
+const COL=[{x:-2.05,c:0xff922b,nm:'Ratus',v:100},{x:.1,c:0x4dabf7,nm:'Puluh',v:10},{x:1.95,c:0x51cf66,nm:'Sa',v:1}];
+const NM=['ratus','puluh','sa'];
+let sc=null,kiki=null,blocks=[[],[],[]],tops=[],grp=null,hop=0,ang=.25,drag=null,glowCol=-1;
+const cnt=[0,0,0];
+function gridTex(n,m,col){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#'+col.toString(16).padStart(6,'0');x.fillRect(0,0,128,128);x.strokeStyle='#00000055';x.lineWidth=3;
+ for(let i=0;i<=n;i++){x.beginPath();x.moveTo(i*128/n,0);x.lineTo(i*128/n,128);x.stroke()}for(let j=0;j<=m;j++){x.beginPath();x.moveTo(0,j*128/m);x.lineTo(128,j*128/m);x.stroke()}const t=new T.CanvasTexture(c);K3.KEEP.add(t);return t}
+let MATS=null;
+function mats(){if(MATS)return MATS;MATS=[new T.MeshStandardMaterial({map:gridTex(10,10,COL[0].c),roughness:.5}),new T.MeshStandardMaterial({map:gridTex(10,1,COL[1].c),roughness:.5}),new T.MeshStandardMaterial({map:gridTex(1,1,COL[2].c),roughness:.5})];MATS.forEach(m=>m.dispose=()=>{});return MATS}
+const GEO=[()=>new T.BoxGeometry(1.6,.16,1.6),()=>new T.BoxGeometry(1.6,.16,.16),()=>new T.BoxGeometry(.16,.16,.16)];
+function build(w){
+ const g=new T.Group();g.add(K3.ground(w.grass,60,46,8,.6));
+ COL.forEach((c,i)=>{M(new T.BoxGeometry(i===0?2:i===1?2:.7,.1,i===0?2:.7),std(new T.Color(c.c).lerp(new T.Color(0xffffff),.6).getHex()),c.x,.05,0,g);
+  const lb=K3.label(c.nm,{bg:'#fff8ec',fg:'#'+c.c.toString(16).padStart(6,'0'),ring:'#3a2470',fs:56,w:256,h:110},1.05);lb.position.set(c.x,.45,1.25);g.add(lb)});
+ for(const [x,z] of[[-6,-4],[6.5,-4.5],[-7,2.5],[7,3]])g.add(K3.tree(x,z,.8,w.night?[0x2b5a3a,0x2f6b45]:[0x40c057,0x51cf66]));
+ for(let i=0;i<4;i++){const c=K3.cloud(rnd(.6,1),w.night?0x8a7fb0:0xffffff);c.position.set(rnd(-10,10),rnd(5,8),rnd(-12,-8));g.add(c)}
+ if(w.night){const p=K3.particles('star',150,[-30,30,6,20,-30,-14]);g.add(p);g.add(K3.moon(8,10,-26,1.4))}
+ return g}
+function makeTops(){tops.forEach(t=>K3.dispose(t));tops=COL.map(c=>{const s=K3.sign('0',{round:1,bg:'#ffffff',ring:'#'+c.c.toString(16).padStart(6,'0'),fg:'#3a2470',fs:110},.7);s.position.set(c.x,.6,0);sc.add(s);return s})}
+function setTop(i){const t=tops[i];if(!t)return;K3.setSign(t,String(cnt[i]),{round:1,bg:glowCol===i?'#fff3bf':'#ffffff',ring:'#'+COL[i].c.toString(16).padStart(6,'0'),fg:'#3a2470',fs:110});t.userData.y=.42+cnt[i]*.18+.35}
+function add(i,quiet){const m=new T.Mesh(GEO[i](),mats()[i]);m.castShadow=m.receiveShadow=true;const y=.19+blocks[i].length*.18;m.position.set(COL[i].x,y+2.2,0);m.userData={y,v:0};grp.add(m);blocks[i].push(m);cnt[i]++;setTop(i);if(!quiet)K3.tone([330,440,550][i]+cnt[i]*30,.12,0,'sine',.06)}
+function rem(i){const m=blocks[i].pop();if(!m)return;m.geometry.dispose();grp.remove(m);cnt[i]--;setTop(i);K3.tone(220,.1,0,'triangle',.05)}
+function setNum(n,instant){clearAll();const d=[Math.floor(n/100),Math.floor(n/10)%10,n%10];d.forEach((k,i)=>{for(let j=0;j<k;j++){add(i,true);const m=blocks[i][j];if(instant)m.position.y=m.userData.y;else m.position.y+=j*.25}})}
+function clearAll(){for(let i=0;i<3;i++)while(blocks[i].length)rem(i)}
+const val=()=>cnt[0]*100+cnt[1]*10+cnt[2];
+const words=d=>`${d[0]} ratus ${d[1]} puluh ${d[2]} sa`;
+function digitsOf(n){return[Math.floor(n/100),Math.floor(n/10)%10,n%10]}
+function uniq(arr,ans,k=4){const s=[ans];for(const v of arr)if(v>0&&v<1000&&!s.includes(v))s.push(v);let j=1;while(s.length<k){const v=ans+j*11;if(v<1000&&!s.includes(v))s.push(v);j++}return K3.shuffle(s.slice(0,k))}
+function glow(i){glowCol=i;blocks.forEach((b,k)=>b.forEach(m=>{m.material=k===i?glowMat(k):mats()[k]}));for(let k=0;k<3;k++)setTop(k)}
+const GM=[];function glowMat(k){if(!GM[k]){GM[k]=mats()[k].clone();GM[k].emissive=new T.Color(0x8a6a00);GM[k].dispose=()=>{}}return GM[k]}
+function buildUI(S,api){const w=S.w,big=w.max>99;api.ctl(`<div class="live" id="live"></div><div class="tools">${big?`<button class="btn c3" data-a="a0">+100</button>`:''}<button class="btn c2" data-a="a1">+10</button><button class="btn go" data-a="a2">+1</button></div>
+<div class="tools">${big?`<button class="btn c4" data-a="r0">−100</button>`:''}<button class="btn c4" data-a="r1">−10</button><button class="btn c4" data-a="r2">−1</button></div><div class="tools"><button class="btn clr" data-a="clr">Padam</button><button class="btn go" data-a="ok">Siap!</button></div>`);liveUI(api)}
+function liveUI(api){api.live(`${words(cnt)}<small>Sasaran: ${api.S.q.target}</small>`)}
+K3.game({key:'mb3-stars',title:'Menara Blok Kiki',sub:'Darjah 2 · Nilai tempat: ratus, puluh dan sa hingga 1000',aria:'Tiga menara blok 3D: ratus, puluh dan sa',worlds:W,fov:40,
+ how:['<b>Cara main:</b> Blok oren = 100 (ratus), blok biru = 10 (puluh), kiub hijau = 1 (sa).','Tekan +100, +10 dan +1 untuk bina menara sama dengan nombor sasaran, kemudian tekan <b>Siap!</b>','Seret skrin 3D untuk pusing menara. Tahap 4 dan 5: baca menara dan cari nilai digit.'],
+ winTitle:'Menara siap!',winText:S=>`Kamu arkitek hebat di ${S.w.name}.`,
+ build,
+ init(G){sc=G.scene;grp=new T.Group();sc.add(grp);makeTops();kiki=K3.kiki({shirt:0xffc94a,hat:'hardhat',vest:0xff922b});kiki.g.position.set(3.3,0,.6);kiki.g.rotation.y=-.5;sc.add(kiki.g);
+  const el=G.renderer.domElement;el.style.touchAction='pan-y';el.addEventListener('pointerdown',e=>{drag={x:e.clientX,a:ang}});addEventListener('pointermove',e=>{if(drag)ang=drag.a-(e.clientX-drag.x)*.008});addEventListener('pointerup',()=>drag=null)},
+ start(S){glow(-1);setNum(S.state==='run'?0:347,true)},
+ next(S,api){const w=S.w,type=pick(w.types);glow(-1);let q={type};
+  if(type==='build'){const lo=w.max>99?101:11;q.target=R(lo,w.max);q.ans=q.target;clearAll();S.q=q;
+   api.ask(`Menara ${S.n+1}: bina nombor`,`Bina menara untuk nombor <b>${q.target}</b>. Berapa blok ratus, puluh dan sa diperlukan?`,String(q.target));buildUI(S,api)}
+  else if(type==='read'||type==='expand'){const n=R(101,999),d=digitsOf(n);q.ans=n;setNum(n);q.tip='Kira blok ratus, kemudian puluh, kemudian sa.';q.reveal=`${words(d)} = ${n}`;S.q=q;
+   const sw=d[0]*100+d[2]*10+d[1],sw2=d[1]*100+d[0]*10+d[2];
+   if(type==='read')api.ask(`Menara ${S.n+1}: baca menara`,'Kira blok dalam menara. Nombor apakah ini?','Nombor = ?');
+   else api.ask(`Menara ${S.n+1}: cerakin`,'Lihat menara. Cantumkan nilai setiap digit.',`${d[0]*100} + ${d[1]*10} + ${d[2]} = ?`);
+   api.choices(uniq([sw,sw2,n+100,n-10,n+10],n))}
+  else{let n,p;do{n=R(102,987);var d=digitsOf(n);p=R(0,2)}while(d[p]===0||d.filter(v=>v===d[p]).length>1);setNum(n);glow(p);const v=d[p]*[100,10,1][p];q.ans=v;q.tip=`Digit ${d[p]} ada di tempat ${NM[p]}.`;q.reveal=`Digit ${d[p]} di tempat ${NM[p]}, nilainya ${v}.`;S.q=q;
+   api.ask(`Menara ${S.n+1}: nilai digit`,`Menara ini nombor <b>${n}</b>. Berapakah <b>nilai</b> digit <b>${d[p]}</b>? (Menara yang bercahaya)`,`${n}`);api.choices(uniq([d[p],d[p]*10,d[p]*100,n].filter(x=>x!==v),v))}},
+ ctl(a,b,S,api){if(a==='clr'){clearAll();liveUI(api);return}
+  if(a==='ok'){const t=digitsOf(S.q.target);if(val()===S.q.target){api.lock(null);hop=1;K3.sfx.chime();api.ok(`Betul! ${words(t)} = ${S.q.target}.`,'Hebat!',K3.V(0,2.6,0));for(let i=0;i<3;i++)K3.sparkle(K3.V(COL[i].x,.4+cnt[i]*.18,0),[0xffd43b,0xffffff],14,.08)}
+   else{const diff=t.map((v,i)=>v===cnt[i]?null:`${COL[i].nm}: kamu ada ${cnt[i]}, perlu ${v}`).filter(Boolean);api.bad(diff[0]+'.',`${S.q.target} = ${words(t)}.`)}return}
+  const i=+a[1];if(a[0]==='a'){if(cnt[i]>=9){api.msg(i===2?'10 sa = 1 puluh! Guna butang +10.':i===1?'10 puluh = 1 ratus! Guna butang +100.':'Maksimum 9 ratus.','bad');return}add(i);api.msg('','')}else rem(i);liveUI(api)},
+ onRight(S,api){hop=1;api.ok('Betul! '+(S.q.reveal||''),'Hebat!',K3.V(0,2.6,0))},
+ frame(dt,t,S){blocks.forEach(b=>b.forEach(m=>{const u=m.userData;if(m.position.y>u.y){u.v+=dt*14;m.position.y=Math.max(u.y,m.position.y-u.v*dt);if(m.position.y===u.y){u.v=0;if(!S.busy)K3.tone(180,.05,0,'sine',.08)}}}));
+  tops.forEach(s=>{const y=s.userData.y||.6;s.position.y+=(y+Math.sin(t*2)*.05-s.position.y)*.15});
+  GM.forEach(m=>m&&m.emissive.setScalar(.25+Math.sin(t*5)*.2));
+  if(hop>0)hop=Math.max(0,hop-dt*1.6);kiki.g.position.y=Math.abs(Math.sin(hop*Math.PI*2))*.4;kiki.armR.rotation.z=.35+(hop>0?2.4:Math.sin(t*3)*.15);kiki.head.rotation.y=Math.sin(t*.6)*.3;
+  if(!drag&&S.view==='map')ang+=dt*.15},
+ cam(t,S,cam){const r=8.2;cam.position.set(Math.sin(ang)*r,3.6,Math.cos(ang)*r);cam.lookAt(0,1.1,0)}
+});
+}
+</script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>

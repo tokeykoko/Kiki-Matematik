@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#241a4f">
+<title>Jam Menara Kampung 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kiki3d.css">
+</head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="kiki3d.js"></script>
+<script src="kiki3d-plus.js"></script>
+<script>
+{
+const {R,rnd,pick,T,M,SP,std}=K3;
+const W=[
+ {name:'Pukul Tepat',topic:'Jam tepat (3:00)',ico:'3:00',step:60,c1:'#d3f9d8',c2:'#69db7c',sky:['#5fb8f5','#a5dcff','#e3f5ff'],fog:0xd6eeff,grass:0x7bc96f},
+ {name:'Setengah Jam',topic:'Pukul setengah (3:30)',ico:':30',step:30,c1:'#fff3bf',c2:'#ffd43b',sky:['#3bc9db','#99e9f2','#e3fafc'],fog:0xd8f5fa,grass:0x94d82d},
+ {name:'Suku Jam',topic:'Suku jam (3:15, 3:45)',ico:':15',step:15,c1:'#ffe3e3',c2:'#ff8787',sky:['#ff8a65','#ffb98a','#ffe3b8'],fog:0xffd9b8,grass:0x8ccf7e},
+ {name:'Lima Minit',topic:'Selang 5 minit',ico:':05',step:5,c1:'#e5dbff',c2:'#b197fc',sky:['#7048e8','#b197fc','#f3d9fa'],fog:0xe0d0f5,grass:0x82c91e},
+ {name:'Hari Kiki',topic:'Aktiviti dan tempoh masa',ico:'⏰',step:5,dur:1,c1:'#d0ebff',c2:'#4dabf7',sky:['#0b0618','#1d1236','#3a2459'],fog:0x1d1236,grass:0x3d6b3a,night:1}
+];
+const ACT=[['bangun tidur','pagi',[6,7]],['pergi ke sekolah','pagi',[7,7]],['rehat di kantin','pagi',[9,10]],['balik dari sekolah','tengah hari',[12,1]],['makan tengah hari','tengah hari',[1,2]],['bermain bola','petang',[4,5]],['mengaji','petang',[5,6]],['makan malam','malam',[7,8]],['membuat kerja sekolah','malam',[8,9]],['tidur','malam',[9,10]]];
+let sc=null,face=null,hH=null,hM=null,kiki=null,bell=null,ring=0,hop=0,chick=[];
+const clk={cm:0,shown:0};K3.clk=clk;
+const tstr=(h,m)=>`${h}:${String(m).padStart(2,'0')}`;
+const hm=cm=>{const m=((cm%60)+60)%60,h=((Math.floor(cm/60)%12)+12)%12||12;return[h,m]};
+function word(h,m){if(m===0)return`pukul ${h}`;if(m===30)return`pukul ${h} setengah`;if(m===15)return`pukul ${h} suku`;return`pukul ${tstr(h,m)}`}
+function faceTex(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#fff8ec';x.beginPath();x.arc(256,256,250,0,7);x.fill();x.lineWidth=14;x.strokeStyle='#3a2470';x.stroke();
+ for(let i=0;i<60;i++){const a=i/60*Math.PI*2,r1=i%5?226:212;x.lineWidth=i%5?3:7;x.strokeStyle=i%5?'#9a8bc2':'#3a2470';x.beginPath();x.moveTo(256+Math.sin(a)*r1,256-Math.cos(a)*r1);x.lineTo(256+Math.sin(a)*238,256-Math.cos(a)*238);x.stroke()}
+ x.fillStyle='#3a2470';x.font="800 62px 'Baloo 2',sans-serif";x.textAlign='center';x.textBaseline='middle';for(let i=1;i<=12;i++){const a=i/12*Math.PI*2;x.fillText(i,256+Math.sin(a)*172,262-Math.cos(a)*172)}
+ x.fillStyle='#c92a2a';x.font="800 22px 'Nunito',sans-serif";x.fillText('KIKI',256,170);return new T.CanvasTexture(c)}
+function hand(len,wid,col,z){const g=new T.Group();M(new T.BoxGeometry(wid,len,.05),std(col,{roughness:.4}),0,len/2-.12,z,g);const tip=new T.Mesh(new T.ConeGeometry(wid*1.1,.22,4),std(col));tip.position.set(0,len-.05,z);g.add(tip);return g}
+function build(w){const g=new T.Group();g.add(K3.ground(w.grass,70,50,9,.6));
+ const tw=new T.Group();g.add(tw);const wall=std(0xfff1d6),wood=std(0x8b5a2b),roofM=std(0xc92a2a,{roughness:.6});
+ M(new T.BoxGeometry(2.6,5.2,2.2),wall,0,2.6,0,tw);M(new T.BoxGeometry(2.8,.25,2.4),wood,0,.12,0,tw);M(new T.BoxGeometry(2.8,.2,2.4),wood,0,5.25,0,tw);
+ M(new T.BoxGeometry(.8,1.3,.08),std(0x5c3a21),0,.75,1.11,tw);for(const x of[-.75,.75])M(new T.BoxGeometry(.5,.6,.06),std(0x8fd0ff),x,1.9,1.11,tw);
+ for(const sd of[-1,1])for(const z of[-1,1])M(new T.CylinderGeometry(.07,.07,1.4,10),wood,sd*1.15,6.05,z*.95,tw);
+ M(new T.BoxGeometry(2.8,.18,2.4),wood,0,6.8,0,tw);const rf=M(new T.ConeGeometry(2.3,1.6,4),roofM,0,7.7,0,tw);rf.rotation.y=Math.PI/4;
+ bell=new T.Group();bell.position.set(0,6.65,0);tw.add(bell);M(new T.CylinderGeometry(.18,.42,.6,24,1,true),std(0xffc94a,{metalness:.7,roughness:.25,side:T.DoubleSide}),0,-.35,0,bell);M(SP(.08),std(0x5c3a21),0,-.68,0,bell);
+ M(new T.CylinderGeometry(1.15,1.15,.12,48),std(0xffc94a,{metalness:.5,roughness:.3}),0,3.6,1.12,tw).rotation.x=Math.PI/2;
+ face=new T.Mesh(new T.CircleGeometry(1.03,64),new T.MeshStandardMaterial({map:faceTex(),roughness:.6}));face.position.set(0,3.6,1.19);tw.add(face);
+ hH=hand(.62,.11,0x3a2470,.02);hH.position.set(0,3.6,1.2);tw.add(hH);hM=hand(.88,.07,0xc92a2a,.06);hM.position.set(0,3.6,1.2);tw.add(hM);M(SP(.08),std(0xffc94a,{metalness:.6}),0,3.6,1.3,tw);
+ const rnd2=[[-5.5,-2.5,0xfff1d6,0xc92a2a],[5.2,-3,0xa5d8ff,0x1c3f94],[-6.5,2.5,0xffc9c9,0x7a4a24],[6.4,2.2,0xb2f2bb,0x2b8a3e]];rnd2.forEach(([x,z,a,b])=>g.add(K3.house(x,z,.8,a,b,{lit:w.night})));
+ for(const [x,z] of[[-3,-5],[3.5,-5.5],[-9,-1],[9,-1]])g.add(K3.tree(x,z,.8,w.night?[0x2b5a3a,0x2f6b45]:[0x40c057,0x51cf66]));g.add(K3.palm(-3.2,2.5,.8));g.add(K3.palm(3.4,2.8,.75));
+ chick=[];for(let i=0;i<3;i++){const c=new T.Group();c.position.set(rnd(-2.5,2.5),0,rnd(2.4,3.6));M(SP(.16,14,10),std(0xffffff),0,.2,0,c,1,.9,1.2);M(SP(.1,12,10),std(0xffffff),0,.36,.14,c);M(new T.ConeGeometry(.03,.08,8),std(0xffa94d),0,.36,.26,c).rotation.x=Math.PI/2;M(new T.BoxGeometry(.04,.08,.06),std(0xe03131),0,.47,.14,c);c.userData.ph=rnd(0,6);g.add(c);chick.push(c)}
+ if(w.night){const p=K3.particles('star',160,[-30,30,8,22,-34,-18]);g.add(p);g.add(K3.moon(-8,12,-28,1.5))}
+ setHands(true);return g}
+function setHands(snap){if(snap)clk.shown=clk.cm}
+function setUI(S,api){const st=S.w.step;api.ctl(`<div class="tools"><button class="btn c3" data-a="h-">◀ Jam</button><button class="btn c3" data-a="h+">Jam ▶</button></div>${st<60?`<div class="tools"><button class="btn c2" data-a="m-">◀ ${st} minit</button><button class="btn c2" data-a="m+">${st} minit ▶</button></div>`:''}<div class="tools"><button class="btn go" data-a="ok">Siap!</button></div>`)}
+function timeOpts(h,m,st){const s=new Set([tstr(h,m)]);const cand=[[h,(m+st)%60],[h,(m+60-st)%60],[h%12+1,m],[(h+10)%12+1,m],[(m/5)||12,(h%12)*5],[h,(m+30)%60]];for(const [a,b] of cand){if(s.size<4&&b%5===0)s.add(tstr(a,b))}let k=1;while(s.size<4)s.add(tstr((h+k++)%12+1,m));return K3.shuffle([...s])}
+function pointerHint(h,m){const mn=m===0?12:m/5;return m===0?`Jarum panjang tunjuk 12, jarum pendek tunjuk ${h}.`:`Jarum panjang tunjuk ${mn} (${m} minit). Jarum pendek antara ${h} dan ${h%12+1}.`}
+K3.game({key:'jm3-stars',title:'Jam Menara Kampung',sub:'Darjah 2 · Masa: baca dan tetapkan jam',aria:'Menara jam 3D di kampung',worlds:W,fov:40,
+ how:['<b>Cara main:</b> Jam menara kampung rosak! Tolong Kiki betulkan.','Tekan <b>◀ Jam ▶</b> untuk pusing jarum pendek dan <b>◀ minit ▶</b> untuk jarum panjang, kemudian tekan <b>Siap!</b>','Soalan baca jam: lihat jarum dan pilih masa yang betul.'],
+ winTitle:'Jam betul semula!',winText:S=>`Loceng menara berbunyi di ${S.w.name}. Ding dong!`,
+ build,
+ init(G){sc=G.scene;kiki=K3.kiki({shirt:0x1c7ed6,hat:'cap',hatColor:0xffc94a});kiki.g.position.set(-1.9,0,1.9);kiki.g.rotation.y=.6;sc.add(kiki.g)},
+ start(S){clk.cm=S.state==='run'?0:10*60+10;setHands(true)},
+ next(S,api){const w=S.w,st=w.step,type=w.dur&&S.k%3===0?'dur':S.k%2?'set':'read';let h=R(1,12),m=st===60?0:st===30?pick([0,30]):st===15?pick([15,30,45,15,45]):R(1,11)*5;
+  const act=pick(ACT);if(w.dur){h=pick(act[2]);}const q={type,h,m,ans:tstr(h,m)};S.q=q;const when=w.dur?` ${act[1]}`:'';const nm=word(h,m);
+  if(type==='set'){clk.cm=R(0,11)*60+(st<60?R(0,60/st-1)*st:0);if(clk.cm%720===(h%12)*60+m)clk.cm+=60;q.tip='Jarum pendek = jam. Jarum panjang = minit.';q.reveal=pointerHint(h,m);
+   api.ask(`Jam ${S.n+1}: tetapkan jam`,w.dur?`Kiki ${act[0]} <b>${nm}</b>${when}. Pusing jarum jam supaya betul.`:`Jam menara rosak! Pusing jarum supaya jam tunjuk <b>${nm}</b>.`,tstr(h,m));setUI(S,api)}
+  else if(type==='read'){clk.cm=(h%12)*60+m;q.tip='Lihat jarum pendek dahulu untuk jam, kemudian jarum panjang untuk minit.';q.reveal=pointerHint(h,m)+` Jadi ${tstr(h,m)}.`;
+   api.ask(`Jam ${S.n+1}: baca jam`,w.dur?`Kiki ${act[0]}${when}. Pukul berapa sekarang? Lihat jam menara.`:'Lihat jarum jam menara. Pukul berapa sekarang?','');api.choices(timeOpts(h,m,Math.min(st,15)))}
+  else{const d=R(1,3),h0=pick([1,2,3,4,8,9]),m0=pick([0,30,15]);clk.cm=(h0%12)*60+m0;const h1=(h0+d-1)%12+1;q.ans=tstr(h1,m0);q.tip=`Tambah ${d} jam pada jarum pendek.`;q.reveal=`${tstr(h0,m0)} + ${d} jam = ${tstr(h1,m0)}`;
+   api.ask(`Jam ${S.n+1}: tempoh masa`,`Kiki mula ${pick(['bermain','membaca buku','melukis','berbasikal'])} pada jam menara ini. Dia berhenti <b>${d} jam</b> kemudian. Pukul berapa dia berhenti?`,'');
+   const s=new Set([q.ans,tstr(h0,m0),tstr((h0+d)%12+1,m0),tstr((h0+d+10)%12+1,m0)]);let k=4;while(s.size<4)s.add(tstr((h0+k++)%12+1,m0));api.choices(K3.shuffle([...s]))}},
+ ctl(a,b,S,api){const st=S.w.step;if(a==='h+')clk.cm+=60;else if(a==='h-')clk.cm-=60;else if(a==='m+')clk.cm+=st;else if(a==='m-')clk.cm-=st;
+  else if(a==='ok'){const [h,m]=hm(clk.cm),q=S.q;if(h===q.h&&m===q.m){api.lock(null);ding();api.ok(`Betul! ${q.ans}. Ding dong!`,'Ding dong!',K3.V(0,7.6,1))}else{const hw=h!==q.h,mw=m!==q.m;api.bad(mw&&hw?'Jarum jam dan minit belum betul.':mw?'Jarum panjang (minit) belum betul.':'Jarum pendek (jam) belum betul.',q.reveal)}return}
+  K3.tone(a[0]==='h'?520:780,.05,0,'square',.025)},
+ onRight(S,api){ding();api.ok(`Betul! ${S.q.ans}.`,'Ding dong!',K3.V(0,7.6,1))},
+ frame(dt,t,S){clk.shown+=(clk.cm-clk.shown)*Math.min(1,dt*8);if(hM){hM.rotation.z=-clk.shown/60*Math.PI*2;hH.rotation.z=-clk.shown/720*Math.PI*2}
+  if(ring>0){ring=Math.max(0,ring-dt*.7);if(bell)bell.rotation.z=Math.sin(ring*30)*ring*.6}
+  chick.forEach(c=>{c.rotation.y=Math.sin(t*.8+c.userData.ph)*1.5;c.position.y=Math.max(0,Math.sin(t*6+c.userData.ph))*.05});
+  if(hop>0)hop=Math.max(0,hop-dt*1.6);kiki.g.position.y=Math.abs(Math.sin(hop*Math.PI*2))*.4;kiki.armR.rotation.z=.35+(hop>0?2.4:0);kiki.head.rotation.x=-.25},
+ cam(t,S,cam){const a=S.view==='map'?Math.sin(t*.2)*.45:Math.sin(t*.15)*.08;const r=S.view==='map'?10:6.8;cam.position.set(Math.sin(a)*r,S.view==='map'?4.5:3.4,Math.cos(a)*r+1);cam.lookAt(0,S.view==='map'?3:2.9,0)}
+});
+function ding(){ring=1;hop=1;K3.sfx.ding();setTimeout(()=>K3.sfx.ding(),450)}
+}
+</script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>

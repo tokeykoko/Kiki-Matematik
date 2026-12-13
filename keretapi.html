@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#241a4f">
+<title>Kereta Api Sifir 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kiki3d.css">
+</head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="kiki3d.js"></script>
+<script src="kiki3d-plus.js"></script>
+<script>
+{
+const {R,rnd,pick,T,M,SP,std}=K3;
+const W=[
+ {name:'Stesen Sifir 2',topic:'Darab dengan 2',ico:'×2',t:[2],op:'×',c1:'#d3f9d8',c2:'#69db7c',sky:['#5fb8f5','#a5dcff','#e3f5ff'],fog:0xd6eeff,grass:0x7bc96f},
+ {name:'Stesen Sifir 5',topic:'Darab dengan 5',ico:'×5',t:[5],op:'×',c1:'#fff3bf',c2:'#ffd43b',sky:['#3bc9db','#99e9f2','#e3fafc'],fog:0xd8f5fa,grass:0x94d82d},
+ {name:'Stesen Sifir 10',topic:'Darab dengan 10',ico:'×10',t:[10],op:'×',c1:'#ffe3e3',c2:'#ff8787',sky:['#ff8a65','#ffb98a','#ffe3b8'],fog:0xffd9b8,grass:0x8ccf7e},
+ {name:'Stesen Sifir 3 & 4',topic:'Darab dengan 3 dan 4',ico:'×3',t:[3,4],op:'×',c1:'#e5dbff',c2:'#b197fc',sky:['#7048e8','#b197fc','#f3d9fa'],fog:0xe0d0f5,grass:0x82c91e},
+ {name:'Stesen Bahagi',topic:'Bahagi sama rata',ico:'÷',t:[2,3,4,5,10],op:'÷',c1:'#d0ebff',c2:'#4dabf7',sky:['#0b0618','#1d1236','#3a2459'],fog:0x1d1236,grass:0x3d6b3a,night:1}
+];
+const RX=8,RZ=4.6,GAP=1.32;
+const curve=new T.CatmullRomCurve3(Array.from({length:72},(_,i)=>{const a=i/72*Math.PI*2;return new T.Vector3(Math.cos(a)*RX,0,Math.sin(a)*RZ)}),true);
+const LEN=curve.getLength();
+let sc=null,train=[],engine=null,cars=[],plat=null,kiki=null,smokeT=0;
+const tr={s:LEN*.12,move:null,shake:0};
+const SKIN=[0xf4a259,0xdba06c,0x9c6644,0xf2c48d,0xffd8a8,0xb08968];
+const SH=[0xe64980,0x15aabf,0x82c91e,0xf76707,0x7950f2,0xfab005];
+function offsetCurve(d){return new T.CatmullRomCurve3(Array.from({length:144},(_,i)=>{const u=i/144,p=curve.getPointAt(u),tg=curve.getTangentAt(u);return p.add(new T.Vector3(tg.z,0,-tg.x).normalize().multiplyScalar(d)).setY(.12)}),true)}
+function build(w){
+ const g=new T.Group();g.add(K3.ground(w.grass,70,50,12,.6));
+ const rail=std(0x868e96,{metalness:.6,roughness:.4});for(const d of[-.27,.27])M(new T.TubeGeometry(offsetCurve(d),300,.035,6,true),rail,0,0,0,g);
+ const wood=std(0x7a4a24);for(let i=0;i<110;i++){const u=i/110,p=curve.getPointAt(u),tg=curve.getTangentAt(u);const s=M(new T.BoxGeometry(.8,.06,.18),wood,p.x,.06,p.z,g);s.rotation.y=Math.atan2(tg.x,tg.z)}
+ M(new T.RingGeometry(1,1,4),std(0),0,0,0,g).visible=false;
+ const bed=new T.Mesh(new T.TubeGeometry(curve,200,.55,4,true),std(0xbfa98a,{roughness:1}));bed.scale.y=.12;bed.receiveShadow=true;g.add(bed);
+ for(let k=0;k<4;k++){const u=k/4,p=curve.getPointAt(u),tg=curve.getTangentAt(u),n=new T.Vector3(-tg.z,0,tg.x).normalize();const st=new T.Group();st.position.copy(p).add(n.clone().multiplyScalar(-1.25));st.rotation.y=Math.atan2(tg.x,tg.z);g.add(st);
+  M(new T.BoxGeometry(.9,.35,3.4),std(0xdee2e6),0,.17,0,st);M(new T.BoxGeometry(1,.06,3.6),std(k%2?0xe03131:0x1c7ed6),.5,1.2,0,st);for(const z of[-1.5,1.5])M(new T.CylinderGeometry(.05,.05,.9,8),std(0xffffff),.2,.75,z,st);
+  const sg=K3.label('Stesen '+(k+1),{bg:'#fff3bf',fs:40,w:300,h:110},1.2);sg.position.set(.5,1.55,0);st.add(sg)}
+ for(let i=0;i<10;i++){const a=rnd(0,6.28),r=rnd(11,16);g.add(K3.tree(Math.cos(a)*r,Math.sin(a)*r*.8,rnd(.6,.9),w.night?[0x2b5a3a,0x2f6b45]:[0x40c057,0x51cf66,0x2f9e44]))}
+ g.add(K3.tree(0,0,.9,[0x40c057,0x69db7c]));g.add(K3.tree(-3,.6,.6,[0xf783ac,0xfcc2d7]));g.add(K3.tree(3.2,-.5,.6,[0xffd43b,0xffe066]));
+ for(let i=0;i<4;i++)g.add(K3.house(-4.5+i*3,-1.2+(i%2)*2,.45,[0xfff1d6,0xffc9c9,0xa5d8ff,0xb2f2bb][i],[0xc92a2a,0x1c3f94,0x7a4a24,0x2b8a3e][i]));
+ if(w.night){const p=K3.particles('star',160,[-30,30,8,22,-34,-18]);g.add(p);g.add(K3.moon(9,13,-30,1.6))}
+ return g}
+function makeEngine(){const e=new T.Group();const red=std(0xe03131,{roughness:.4}),blk=std(0x212529,{roughness:.5}),gold=std(0xffc94a,{metalness:.6,roughness:.3});
+ M(new T.CylinderGeometry(.32,.32,1.1,24),red,0,.62,.1,e).rotation.x=Math.PI/2;M(new T.BoxGeometry(.7,.75,.5),red,0,.75,-.55,e);M(new T.BoxGeometry(.78,.08,.6),blk,0,1.16,-.55,e);
+ M(new T.BoxGeometry(.5,.3,.05),std(0x8fd0ff,{roughness:.1}),0,.9,-.29,e);M(new T.CylinderGeometry(.09,.13,.35,16),blk,0,1.05,.4,e);M(new T.CylinderGeometry(.33,.33,.05,24),gold,0,.62,.66,e).rotation.x=Math.PI/2;
+ M(SP(.06),std(0xfff3bf,{emissive:0xffd43b}),0,.62,.7,e);M(new T.BoxGeometry(.75,.12,1.5),blk,0,.28,-.1,e);
+ for(const z of[-.55,0,.45])for(const sd of[-1,1])M(new T.CylinderGeometry(.16,.16,.08,18),blk,sd*.36,.2,z,e).rotation.z=Math.PI/2;
+ const k=K3.kiki({shirt:0x1c3f94,hat:'pilot'});k.g.scale.setScalar(.55);k.g.position.set(0,.42,-.6);e.add(k.g);e.userData.k=k;return e}
+function makeCar(n,col){const c=new T.Group();const m=std(col,{roughness:.5});M(new T.BoxGeometry(.72,.1,1.15),std(0x495057),0,.3,0,c);
+ M(new T.BoxGeometry(.72,.32,.06),m,0,.5,.55,c);M(new T.BoxGeometry(.72,.32,.06),m,0,.5,-.55,c);for(const sd of[-1,1])M(new T.BoxGeometry(.06,.32,1.15),m,sd*.36,.5,0,c);M(new T.BoxGeometry(.6,.04,1.05),std(0xa0703c),0,.37,0,c);
+ for(const z of[-.38,.38])for(const sd of[-1,1])M(new T.CylinderGeometry(.13,.13,.06,16),std(0x212529),sd*.36,.16,z,c).rotation.z=Math.PI/2;
+ M(new T.BoxGeometry(.06,.06,.2),std(0x212529),0,.3,.66,c);
+ const heads=new T.Group();c.add(heads);c.userData={heads,n:0};setHeads(c,n);return c}
+function setHeads(c,n){const h=c.userData.heads;while(h.children.length)K3.dispose(h.children[0]);c.userData.n=n;
+ for(let i=0;i<n;i++){const col=i%2,row=Math.floor(i/2),x=(col-.5)*.3,z=-.4+row*.2;const sk=std(pick(SKIN));
+  M(new T.CylinderGeometry(.06,.07,.16,10),std(pick(SH)),x,.47,z,h);M(SP(.075,12,10),sk,x,.6,z,h);for(const sd of[-1,1])M(new T.ConeGeometry(.03,.06,8),sk,x+sd*.045,.67,z,h)}}
+function crowd(n){if(plat){K3.dispose(plat);plat=null}if(!n)return;plat=new T.Group();sc.add(plat);
+ const mid=tr.s-(train.length-1)*GAP/2,u=((mid/LEN)%1+1)%1,p=curve.getPointAt(u),tg=curve.getTangentAt(u),nn=new T.Vector3(-tg.z,0,tg.x).normalize();plat.position.copy(p).add(nn.multiplyScalar(-1.7));plat.rotation.y=Math.atan2(tg.x,tg.z);
+ const rows=Math.ceil(n/10);M(new T.BoxGeometry(rows*.2+.4,.1,3.4),std(0xdee2e6),0,.05,0,plat);
+ for(let i=0;i<n;i++){const col=i%10,row=Math.floor(i/10),g=new T.Group();g.position.set((row-(rows-1)/2)*.2,.1,-1.35+col*.3);plat.add(g);const sk=std(pick(SKIN));
+  M(new T.CylinderGeometry(.06,.07,.16,10),std(pick(SH)),0,.08,0,g);M(SP(.075,12,10),sk,0,.22,0,g);for(const sd of[-1,1])M(new T.ConeGeometry(.03,.06,8),sk,sd*.045,.29,0,g);g.userData.ph=rnd(0,6)}}
+function placeTrain(){train.forEach((c,i)=>{const s=tr.s-i*GAP,u=((s/LEN)%1+1)%1,p=curve.getPointAt(u),tg=curve.getTangentAt(u);c.position.set(p.x,.06,p.z);c.rotation.y=Math.atan2(tg.x,tg.z)+(i===0?0:0);if(tr.shake>0)c.position.x+=Math.sin(tr.shake*60)*.03})}
+function setTrain(nCars,per){train.slice(1).forEach(c=>K3.dispose(c));cars=[];for(let i=0;i<nCars;i++){const c=makeCar(per,[0xffc94a,0x4dabf7,0x51cf66,0xff8787,0xb197fc][i%5]);sc.add(c);cars.push(c)}train=[engine,...cars];placeTrain()}
+K3.game({key:'ka3-stars',title:'Kereta Api Sifir',sub:'Darjah 2 · Darab dan bahagi dengan kereta api penumpang',aria:'Landasan kereta api 3D dengan gerabak penumpang',worlds:W,delay:3300,fov:42,shadow:12,
+ how:['<b>Cara main:</b> Kereta api Kiki berhenti di stesen.','Kira penumpang: setiap gerabak ada bilangan yang sama. Pilih jawapan betul, kereta api akan bergerak ke stesen seterusnya.','Tahap bahagi: penumpang di platform naik ke gerabak sama rata.'],
+ winTitle:'Perjalanan tamat!',winText:S=>`Semua penumpang selamat sampai di ${S.w.name}.`,
+ build,
+ init(G){sc=G.scene;engine=makeEngine();sc.add(engine);train=[engine];kiki=K3.kiki({shirt:0xffc94a,hat:'cap',hatColor:0x1c3f94});kiki.g.position.set(0,0,2.2);kiki.g.scale.setScalar(.9);sc.add(kiki.g)},
+ start(S){tr.move=null;crowd(0);setTrain(3,S.state==='run'?0:2)},
+ next(S,api){const w=S.w,t=pick(w.t);let q;
+  if(w.op==='×'){const a=R(2,t===10?10:9);q={op:'×',a,t,ans:a*t,tip:`Kira lompat ${t}: ${[1,2,3].map(i=>i*t).join(', ')}, ...`,reveal:a<=6?`${Array(a).fill(t).join(' + ')} = ${a*t}`:`Sifir ${t}: ${a} × ${t} = ${a*t}`};
+   setTrain(a,t);crowd(0);api.ask(`Stesen ${S.n+1}: darab`,`Ada <b>${a} gerabak</b>. Setiap gerabak ada <b>${t} penumpang</b>. Berapa semua penumpang?`,`${a} × ${t} = ?`);api.choices(K3.opts(q.ans,[t,-t,1,-1,2,-2],4,1))}
+  else{const b=t,ans=R(2,b===10?9:10),N=b*ans;q={op:'÷',b,N,ans,tip:`Fikir: ${b} × ? = ${N}`,reveal:`Sebab ${b} × ${ans} = ${N}, jadi ${N} ÷ ${b} = ${ans}`};
+   setTrain(b,0);crowd(N);api.ask(`Stesen ${S.n+1}: bahagi`,`Ada <b>${N} penumpang</b> di platform. Mereka naik <b>${b} gerabak</b> sama rata. Berapa orang dalam setiap gerabak?`,`${N} ÷ ${b} = ?`);api.choices(K3.opts(ans,[1,-1,2,-2,b],4,1))}
+  S.q=q},
+ onRight(S,api){const q=S.q;if(q.op==='÷'){cars.forEach(c=>setHeads(c,q.ans));crowd(0);K3.sparkle(cars[0].position.clone().setY(1),[0xffd43b,0xffffff],20,.08)}
+  api.ok(q.op==='×'?`Betul! ${q.a} × ${q.t} = ${q.ans}. Choo choo!`:`Betul! ${q.N} ÷ ${q.b} = ${q.ans}. Semua naik!`,'Choo choo!',engine.position.clone().setY(1.6));
+  K3.sfx.chime();setTimeout(()=>{tr.move={from:tr.s,to:tr.s+LEN/4,t:0}},500)},
+ onWrong(v,S){tr.shake=.5},
+ frame(dt,t,S){
+  if(tr.move){const m=tr.move;m.t=Math.min(1,m.t+dt/2.6);tr.s=m.from+(m.to-m.from)*K3.ease(m.t);smokeT-=dt;if(smokeT<=0){smokeT=.18;const p=engine.localToWorld(K3.V(0,1.3,.4));K3.sparkle(p,[0xdee2e6,0xf1f3f5,0xced4da],5,.04);if(m.t<.9)K3.tone(110+R(0,20),.08,0,'triangle',.05)}if(m.t>=1)tr.move=null}
+  else if(S.view==='map'){tr.s+=dt*1.6;smokeT-=dt;if(smokeT<=0){smokeT=.3;K3.sparkle(engine.localToWorld(K3.V(0,1.3,.4)),[0xdee2e6,0xf1f3f5],4,.035)}}
+  if(tr.shake>0)tr.shake=Math.max(0,tr.shake-dt);placeTrain();
+  if(plat)plat.children.forEach(g=>{g.position.y=.1+Math.abs(Math.sin(t*5+g.userData.ph))*.05});
+  if(engine.userData.k)engine.userData.k.armR.rotation.z=.35+(tr.move?Math.abs(Math.sin(t*6))*1.5:0);
+  if(kiki){kiki.g.rotation.y=Math.sin(t*.7)*.4;kiki.armR.rotation.z=2.3+Math.sin(t*5)*.3}},
+ cam(t,S,cam,dt){if(S.view==='map'){const a=t*.12;cam.position.set(Math.sin(a)*15,9,Math.cos(a)*15);cam.lookAt(0,0,0);return}
+  const n=train.length,mid=tr.s-(n-1)*GAP/2,u=((mid/LEN)%1+1)%1,p=curve.getPointAt(u);const d=5.2+n*.42;
+  const tgt=K3.V(p.x*.75,0,p.z*.75+d*.85).setY(d*.95+2.2);cam.position.lerp(tgt,Math.min(1,dt*2.5));cam.lookAt(p.x*.9,.4,p.z*.9)}
+});
+}
+</script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
