@@ -1,0 +1,62 @@
+/* Gaya bersama Kiki Matematik 3D (licin) */
+:root{color-scheme:dark;--bg:#1d1640;--panel:#2a2160;--ink:#fff7ea;--mute:#cfc4f2;--gold:#ffc94a;--k:#120c2c;--acc:#3a2f7d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1100px 600px at 50% -10%,var(--glow,#3b2d86),transparent),var(--bg);color:var(--ink);font:17px/1.5 'Nunito',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto;padding:18px max(4vw,14px) 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+h1{font:800 clamp(28px,7vw,44px)/1.05 'Baloo 2',sans-serif;margin:0;background:linear-gradient(#ffe29a,#ffb627);-webkit-background-clip:text;background-clip:text;color:transparent;text-wrap:balance}
+.sub{margin:4px 0 0;color:var(--mute)}
+.btn{--c:var(--gold);font:800 16px/1 'Baloo 2',sans-serif;color:var(--k);background:var(--c);border:0;border-radius:999px;padding:12px 20px;min-height:46px;cursor:pointer;box-shadow:0 4px 0 #0006,inset 0 -3px 0 #0002,inset 0 2px 0 #fff6;transition:transform .08s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0006}
+.btn:focus-visible,.world:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.dim{--c:var(--acc);color:var(--ink)}
+.screen{position:relative;aspect-ratio:var(--ar,16/10);max-height:70vh;width:100%;overflow:hidden;border-radius:24px;box-shadow:0 0 0 4px #ffc94a55,0 20px 50px #0008;background:#9fd8ff;touch-action:manipulation}
+#stage,#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.err{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:var(--k)}
+.hud{position:absolute;inset:0 0 auto 0;padding:10px 12px;pointer-events:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start}
+.pill{background:#120c2cb3;backdrop-filter:blur(6px);border-radius:999px;padding:6px 12px;font:800 15px 'Baloo 2';white-space:nowrap}
+.pill b{color:var(--gold)}
+.hearts{color:#ff8fa3;letter-spacing:2px}.hearts .off{color:#ffffff40}
+.qbox{justify-self:center;background:#120c2cc9;backdrop-filter:blur(6px);border:2px solid #ffc94a88;border-radius:18px;padding:4px 16px;font:800 clamp(22px,6.6vw,38px)/1.15 'Baloo 2';white-space:nowrap}
+.meter{height:12px;border-radius:99px;background:#120c2c99;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe29a,#ff9f43);border-radius:99px;transition:width .4s}
+.meter.red b{background:linear-gradient(90deg,#ff9f7a,#ff6b6b)}.meter.blue b{background:linear-gradient(90deg,#9fd4ff,#4dabf7)}.meter.green b{background:linear-gradient(90deg,#9ff0b0,#4fd18b)}
+.botbar{position:absolute;left:14px;right:14px;bottom:12px;pointer-events:none}
+.ft{position:absolute;font:800 clamp(16px,4vw,26px) 'Baloo 2';text-shadow:0 2px 8px #000b;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
+.banner{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font:800 clamp(26px,7vw,50px)/1.05 'Baloo 2';color:var(--gold);text-shadow:0 4px 0 #0006,0 0 24px #ffc94a88;white-space:nowrap;pointer-events:none;text-align:center}
+.over{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:#120c2cd0;backdrop-filter:blur(4px);padding:16px}
+[hidden]{display:none!important}
+.over h2{font:800 clamp(26px,7vw,42px)/1.05 'Baloo 2';margin:0;color:var(--gold)}
+.over p{margin:0;font-size:clamp(15px,3.6vw,18px)}
+.big-stars{font-size:clamp(34px,10vw,56px);color:var(--gold);letter-spacing:6px;line-height:1;text-shadow:0 0 20px #ffc94a88}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 0 10px;flex-wrap:wrap}
+.tag{font:800 15px 'Baloo 2';color:var(--mute)}
+.q{background:linear-gradient(var(--p1,#2f2570),var(--p2,#251d5a));border-radius:22px;padding:16px;text-align:center;box-shadow:0 10px 30px #0006}
+.q p.lead{margin:0 0 10px;color:var(--mute)}
+.qtext{font:800 clamp(28px,8.4vw,46px)/1.1 'Baloo 2';margin:4px 0 12px;white-space:nowrap}
+.ans{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px}
+.ans .btn{font-size:clamp(19px,5.4vw,28px);min-height:72px;border-radius:20px;padding:10px 4px;flex-direction:column}
+.ans .btn small{font:800 11px 'Nunito';opacity:.75}
+.ans .btn:nth-child(1){--c:#ff9f9f}.ans .btn:nth-child(2){--c:#9fd4ff}.ans .btn:nth-child(3){--c:#a8f0b8}.ans .btn:nth-child(4){--c:#ffd29a}
+.ans .btn.ok{--c:#fff;box-shadow:0 0 0 4px #4fd18b,0 4px 0 #0006}.ans .btn.on{box-shadow:0 0 0 4px #fff,0 4px 0 #0006}
+@media(max-width:480px){.ans.wrap4{--n:2}}
+.msg{min-height:50px;font-weight:800;font-size:17px;margin-top:12px;display:grid;place-items:center;text-align:center}
+.msg.good{color:#9ff0b0}.msg.bad{color:#ffb4a8}
+.card{background:#fff8ec;color:#2a1a10;border-radius:20px;padding:14px 16px;box-shadow:0 8px 24px #0006}
+.card .ttl{font:800 14px 'Baloo 2';color:#9a5b00}
+.card p{margin:6px 0 10px;font-size:18px;line-height:1.35}
+h3{font:800 20px 'Baloo 2';margin:24px 0 12px;color:var(--gold)}
+.speed{display:flex;gap:10px;flex-wrap:wrap}
+.speed .btn{--c:var(--acc);color:var(--ink)}.speed .btn.on{--c:var(--gold);color:var(--k)}
+.worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px}
+.world{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;text-align:left;background:linear-gradient(135deg,var(--c1),var(--c2));border:0;border-radius:20px;padding:12px;cursor:pointer;color:#1d1640;font:inherit;box-shadow:0 6px 18px #0006;transition:transform .1s}
+.world:active{transform:scale(.98)}
+.world canvas{width:72px;height:72px;border-radius:16px;display:block}
+.world b{font:800 19px/1.1 'Baloo 2';display:block}
+.world span{display:block;font-size:14px;font-weight:700;opacity:.85}
+.stars{font-size:20px;letter-spacing:2px;line-height:1;margin-top:4px;color:#7a4b00}
+.how{background:var(--panel);border-radius:20px;padding:14px 18px;margin-top:20px}
+.how p{margin:0 0 6px}.how p:last-child{margin:0}
+@media(prefers-reduced-motion:reduce){.btn,.world{transition:none}}
