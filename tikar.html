@@ -69,6 +69,31 @@ h3{font:800 20px 'Baloo 2';margin:24px 0 12px;color:var(--gold)}
 .how{background:var(--panel);border-radius:20px;padding:14px 18px;margin-top:20px}
 .how p{margin:0 0 6px}.how p:last-child{margin:0}
 @media(prefers-reduced-motion:reduce){.btn,.ring,.world{transition:none}}
+
+/* === Mod main: muat satu skrin (fit to screen) === */
+body:has(#game:not([hidden])){overflow:hidden}
+body:has(#game:not([hidden])) .wrap{height:100vh;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+body:has(#game:not([hidden])) header{margin:0 0 6px;flex:none;flex-wrap:nowrap}
+body:has(#game:not([hidden])) header :is(h1,.sub,p){display:none}
+body:has(#game:not([hidden])) :is(header,.bar) .btn{min-height:36px;padding:6px 14px;font-size:14px}
+body:has(#game:not([hidden])) .screen{flex:1 1 auto;min-height:34vh;max-height:none;aspect-ratio:auto;border-radius:18px}
+body:has(#game:not([hidden])) #game{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body:has(#game:not([hidden])) .bar{margin:6px 0;flex-wrap:nowrap}
+body:has(#game:not([hidden])) .tag{font-size:13px;text-align:right;line-height:1.2}
+body:has(#game:not([hidden])) .card{padding:10px 12px}
+body:has(#game:not([hidden])) .card p{margin:4px 0 6px}
+body:has(#game:not([hidden])) .ans{gap:8px}
+body:has(#game:not([hidden])) .ans .btn{min-height:58px}
+body:has(#game:not([hidden])) .tools .btn{min-height:48px}
+body:has(#game:not([hidden])) .over{overflow:auto}
+/* telefon melintang: skrin 3D di kiri, soalan di kanan */
+@media (orientation:landscape) and (max-height:620px){
+ body:has(#game:not([hidden])) .wrap{max-width:none;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:12px}
+ body:has(#game:not([hidden])) header{grid-column:1/-1}
+ body:has(#game:not([hidden])) .screen{grid-column:1;grid-row:2;min-height:0;height:100%}
+ body:has(#game:not([hidden])) #game{grid-column:2;grid-row:2;height:100%}
+ body:has(#game:not([hidden])) .bar{margin-top:0}
+}
 </style>
 </head>
 <body>
